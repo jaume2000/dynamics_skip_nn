@@ -3,24 +3,95 @@
 Code for the paper *What Extra Euler Steps Reveal About Residual Networks: Feature
 Dynamics in Weight-Tied and Untied Stages* (Jaume Ivars Grimalt, 2026, arXiv preprint).
 
-A residual block computes `x + f(x)`, which has the form of one explicit Euler step. We
-probe trained networks at inference, with no retraining. Each block of a stage is applied
-`R` times with step `1/R`. This keeps the integration horizon `T` and only refines the
-resolution. The refined path is then used to measure how the stage transports its
-features.
+![Stage-3 trajectories of a weight-tied and an untied ConvNeXt](paper/figures/hero_trajectories.png)
 
-- **Refinement is usable.** On ConvNeXt-T, Swin-T and ResNet-50/101, 128-fold
-  refinement costs less than one ImageNet top-1 point. Changing the horizon drops
-  accuracy to about 1%.
-- **One ODE per block.** Interpolating the weights of consecutive blocks costs 8 to 23
-  points, so a trained stage is not one ODE with weights that vary smoothly in depth.
-- **Untied ConvNeXt-T stage 3 is a staircase.** The nine blocks write nearly orthogonal
-  directions (consecutive cosine 0.13) that no later block undoes. The path turns by
-  about 82° at every block boundary.
-- **Weight tying makes one smooth flow.** When the nine blocks share their weights, stage
-  3 becomes a single autonomous flow (consecutive cosine 0.92). With 34% fewer
-  parameters it loses 1.40 top-1 points. The frozen later layers already reach 72.2%
-  top-1 after three of the nine blocks, against 32.5% for the untied model.
+*Stage-3 feature trajectories of 200 ImageNet validation images over the trained horizon
+`T = 9`, integrated with Euler. Left: weight-tied ConvNeXt, 100 applications of the shared
+block. Right: standard ConvNeXt-T, each of its nine blocks applied 100 times. Top:
+projection on two principal components, coloured by depth `t`. Bottom: speed
+`‖f(x(t))‖`.*
+
+## Why loop the blocks?
+
+A residual block computes `x + f(x)`, which has the form of one explicit Euler step of an
+ODE. We take a trained network and, at inference, apply each block of a stage `R` times
+with step `1/R`. The horizon `T` stays the same and only the resolution changes, so
+nothing is retrained.
+
+The extra steps are not meant to improve accuracy. They let us follow the features
+between blocks instead of only at the block outputs, and so compare the dynamics of a
+weight-tied stage (one shared block, applied repeatedly) and an untied stage (nine
+independent blocks) at much higher resolution. The same probe applies to any residual
+stream, so looped transformers, which also apply one block repeatedly, are its natural
+extension. This repository is focused on vision.
+
+## Main results
+
+**Refinement costs little accuracy.** Going from the native network (`R = 1`) to its ODE
+limit (RK4, `R = 128`) costs less than one ImageNet top-1 point on every architecture:
+
+| Model (stage 3) | Native top-1 | ODE limit (RK4, `R = 128`) | Change |
+|---|---:|---:|---:|
+| ConvNeXt-T, untied | 81.91 | 80.99 | −0.92 |
+| ConvNeXt-T, weight-tied | 80.34 | 80.12 | −0.22 |
+| Swin-T | 81.08 | 80.32 | −0.76 |
+| ResNet-50 | 80.34 | 79.43 | −0.91 |
+| ResNet-101 | 81.67 | 81.05 | −0.62 |
+
+The weight-tied limit uses 1024 applications of the shared block (`R ≈ 114`).
+Changing the horizon `T`, by contrast, drops every network to about 1% top-1. The horizon
+matters; the step size does not. Interpolating the weights of consecutive blocks costs 8
+to 23 points, so a trained stage is one ODE per block, not one ODE with weights that vary
+smoothly in depth.
+
+![Top-1 under refinement and residual update norm along stage 3](paper/figures/teaser.png)
+
+*Left: top-1 against `R` (Euler RK1, solid; RK4, dashed). Right: residual update norm
+`‖f(x)‖` along stage 3, refined (`R = 100`) and native (`R = 1`).*
+
+**The untied stage is a sawtooth; the tied stage is one smooth arc.** On the refined path
+we measure the speed `‖v‖`, the angular velocity `ω` of the heading, the tangential and
+normal acceleration, and the curvature `κ`.
+
+- In the untied ConvNeXt-T, every block boundary switches the field. The speed and `ω`
+  jump at each integer and decay inside the block, which draws a sawtooth. The heading
+  turns by about 82° (77° to 87°) in a single step at every boundary, and the speed
+  envelope climbs from 31 in the first block to 173 in the last.
+- In the weight-tied stage there are no boundaries. One shared field traces a single
+  arc in three phases. It first searches (high `ω` and `κ`, moderate speed), then
+  expands (positive tangential acceleration, speed peaks at 74 near `t = 3.9`), then
+  refines (it brakes, and the speed falls to 41 at `t = 9`).
+
+![Stage-3 kinematics of the weight-tied and untied ConvNeXt](paper/figures/kinematics_compare.png)
+
+*Speed, angular velocity, acceleration (norm, tangential `a_t`, normal `a_n`) and
+curvature `κ` along stage 3 (`R = 100`, mean and P5–P95 over 500 validation images). Top:
+weight-tied. Bottom: untied.*
+
+**Straightness.** The straightness of a path is `‖x_T − x_0‖` divided by its arc length;
+1 is a straight line. Nine orthogonal steps of equal length give `1/√9 = 0.33`.
+
+| Stage 3 | Straightness | Consecutive block cosine |
+|---|---:|---:|
+| Random blocks, matched strength | 0.33 | 0.00 |
+| ConvNeXt-T, untied | 0.47 | 0.13 |
+| ConvNeXt-T, weight-tied | 0.77 | 0.92 |
+
+The untied blocks write nearly orthogonal directions that no later block undoes. The
+path is a staircase, and its detour is made between blocks: within a block, the arc is
+only 2% longer than the chord. The weight-tied stage moves along one coherent direction.
+
+**Weight tying: earlier, cheaper, slightly worse.** With 34% fewer parameters, the
+weight-tied model loses 1.40 top-1 points (mean of two runs per model, one training
+recipe). Applying the shared block 27 times instead of 9 recovers none of the gap.
+The frozen later layers of the network (stage 4 and the head) already classify the
+weight-tied state at 72.2% top-1 after three of the nine blocks, against 32.5% for the
+untied model.
+
+![Frozen-decoder accuracy along stage 3](paper/figures/prefix_s4_head_acc.png)
+
+*Top-1 and cross-entropy when the stage-3 state at depth `t` is passed through the
+frozen stage 4 and head. Solid: refined path (`R = 20`). Open markers: native prefixes.*
 
 | Model (ImageNet-1k, 300 epochs) | Params | Top-1 (mean of 2 runs) |
 |---|---:|---:|
