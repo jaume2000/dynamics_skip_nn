@@ -67,6 +67,8 @@ from models.backbones.interpoled_swin import InterpoledSwinT
 from models.backbones.rk_integrate import bilinear_time_steps, call_lerped
 from models.blocks.layerScale import LayerScale
 from scripts.trajectory_views import save_trajectory_views
+from utils.checkpoints import outputs_root, tied_checkpoint, untied_checkpoint
+from utils.checkpoints import dominant_channels as _dominant_channels
 from utils.env import load_dotenv
 
 load_dotenv(_REPO_ROOT / ".env")
@@ -81,10 +83,14 @@ def _feature_map_root() -> Path:
     explicit = os.environ.get("FEATURE_MAP_ROOT")
     if explicit:
         return Path(explicit).expanduser()
+    if os.environ.get("PROBE_OUTPUTS_BASE"):
+        return outputs_root()
     work = os.environ.get("WORK")
     if work:
-        return Path(work).expanduser() / "feature_maps"
-    return _REPO_ROOT / "outputs"
+        root = Path(work).expanduser() / "feature_maps"
+        sub = outputs_root().relative_to(_REPO_ROOT / "outputs")
+        return root / sub if str(sub) != "." else root
+    return outputs_root()
 
 
 # --------------------------------------------------------------------------- config
@@ -101,18 +107,17 @@ RANDOM_INIT_LAYERSCALE = 1.0
 INTERPOLED_MODELS = [
     "convnext_shared_rand",  # random-init DeltaConvNext (LayerScale override)
     "convnext_rand",         # random-init InterpoledConvNext (LayerScale override)
-    "convnext_shared",       # outputs/shared_convnextv1_imagenet (shared residual × D)
-    "convnext",              # outputs/convnextv1_imagenet (with drop-path)
+    "convnext_shared",       # tied checkpoint of utils.checkpoints (shared residual × D)
+    "convnext",              # untied checkpoint of utils.checkpoints (with drop-path)
     "convnext_droppath0",    # outputs/convnextv1_imagenet_droppath0
     "resnet50",
     "resnet101",
     "swin",
 ]
 
-SHARED_CHECKPOINT = _REPO_ROOT / "outputs" / "shared_convnextv1_imagenet" / "weights" / "last.pth"
-INTERPOLED_CONVNEXT_CHECKPOINT = (
-    _REPO_ROOT / "outputs" / "convnextv1_imagenet" / "weights" / "last.pth"
-)
+# Resolved by utils.checkpoints (PAIR=s0|s1|legacy; default s0 = matched-recipe seed 0).
+SHARED_CHECKPOINT = tied_checkpoint()
+INTERPOLED_CONVNEXT_CHECKPOINT = untied_checkpoint()
 INTERPOLED_CONVNEXT_DROPPATH0_CHECKPOINT = (
     _REPO_ROOT / "outputs" / "convnextv1_imagenet_droppath0" / "weights" / "last.pth"
 )
@@ -384,6 +389,8 @@ _N500_MASSIVE = ("convnext_shared", "convnext", "convnext_droppath0", "swin")
 
 def _n500_runs(section: str, model: str, sched: str, *, ignore: bool, **kw) -> list[dict]:
     tags = [("", 0), ("_ignore1", 1)] if ignore else [("", 0)]
+    if ignore and model in ("convnext", "convnext_shared"):
+        tags.append(("_ignore2", 2))  # top-2 sensitivity (run only when requested)
     return [
         {
             **_N500,
@@ -1751,6 +1758,14 @@ def resolve_ignored_channels(
     k = int(spec["ignore_top_k_channels"])
     if k <= 0:
         return []
+    if spec.get("model") in ("convnext", "convnext_shared") and not spec.get("random_init"):
+        import json
+
+        path = outputs_root() / "dominant_channels.json"
+        ranked = json.loads(path.read_text()).get(spec["model"]) if path.is_file() else None
+        if ranked:
+            print(f"  removing fixed dominant channels {ranked[:k]} ({path.name})")
+            return list(ranked[:k])
     mean_h = _unmasked_sibling_mean_h(run_dir, spec, D=D, euler_step=euler_step, method=method)
     if mean_h is not None:
         print(f"  ranking channels on cached unmasked sibling ({MEAN_MAPS_NAME})")

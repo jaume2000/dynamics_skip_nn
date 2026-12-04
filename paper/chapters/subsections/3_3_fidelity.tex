@@ -4,8 +4,8 @@
 Near-baseline accuracy does not mean that $R$ steps of size $1/R$ reproduce the unit
 step.
 On ConvNeXt-T the refined endpoint ($R{=}100$) sits $\angleUntiedRefine^\circ$ from the
-native one, with a relative distance of $\relDistUntied$ while the norms differ by
-$3\%$; on the weight-tied model the gap is $\angleTiedRefine^\circ$ and $\relDistTied$
+native one, with a relative distance of $\relDistUntied$, mostly a rotation; on the
+weight-tied model the gap is $\angleTiedRefine^\circ$ and $\relDistTied$
 (\cref{app:solver-endpoints}; \cref{fig:refinement}, right).
 The untied gap accumulates block after block, whereas the tied one stops growing after
 two or three steps.

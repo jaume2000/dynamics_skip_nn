@@ -3,14 +3,22 @@
 
 \paragraph{Massive activations.}
 \label{sec:massive_activations}
-In both ConvNeXt models one stage-3 channel exceeds all others by more than an order
-of magnitude (channel $236$ tied, $195$ untied), and in Swin the four corner tokens
+In every ConvNeXt model one stage-3 channel exceeds all others by more than an order
+of magnitude (channel $236$ tied, $227$ untied), and in Swin the four corner tokens
 do~\citep{sun2024massiveactivationslargelanguage,darcet2024vision}; ResNet shows no
 such outlier.
-The network relies on the ConvNeXt channel (zeroing it in the tied model costs
-$\massiveZeroCost$ points, a random channel at most $\randomChannelCost$), but it would
-dominate every geometric statistic, so we remove it from all measurements and leave the
-forward pass unchanged (\cref{app:massive-activations}).
+The network relies on the ConvNeXt channel (zeroing it costs $\massiveZeroCost$ points,
+a random channel at most $\randomChannelCost$), but it would dominate every geometric
+statistic.
+The second-largest channel is functionally inert in all five ConvNeXt models: zeroing
+it, or replacing it by its mean, at the stage-3 exit changes top-1 by at most
+$\secondChannelCost$ points, as a random channel does.
+In one of the two untied runs, however, the last block writes into it half of the
+stage-3 exit energy (\cref{app:seeds}).
+We therefore remove from all geometric measurements of every model the two channels
+with the largest mean energy at the stage-3 exit, the same two in every measurement,
+and leave the forward pass unchanged; removing only the first gives the same
+picture on the other four models (\cref{app:seeds,app:massive-activations}).
 
 \paragraph{Kinematics.}
 On refined trajectories ($R{=}100$, $\Delta t{=}0.01$, $N{=}500$) we measure the speed
@@ -31,7 +39,7 @@ refinement gives them within a block.
     \centering
     \includegraphics[width=\textwidth]{figures/kinematics_compare.pdf}
     \caption{Stage-3 kinematics over $T{=}9$ ($R{=}100$, Euler $\Delta t{=}0.01$;
-    massive channel removed; mean and P5--P95 over $N{=}500$).
+    two dominant channels removed; mean and P5--P95 over $N{=}500$).
     \textbf{Top:} weight-tied ConvNeXt.
     \textbf{Bottom:} untied ConvNeXt-T.
     Columns: speed $\|v\|$, angular velocity $\omega$, acceleration
@@ -44,7 +52,7 @@ refinement gives them within a block.
 
 \begin{table}[t]
     \centering
-    \caption{Stage-3 kinematics ($R{=}100$, $N{=}500$, massive channel removed).
+    \caption{Stage-3 kinematics ($R{=}100$, $N{=}500$, two dominant channels removed).
     Untied values inside blocks; sign flips: share of coordinates of $v$ that change
     sign across one micro-step.}
     \label{tab:kinematics}
@@ -55,11 +63,11 @@ refinement gives them within a block.
         \toprule
         & Tied & Untied \\
         \midrule
-        $\|v\|$                 & peak $76.2$ at $t{=}3.98$ & $14.8\to112.5$ in steps \\
-        $\omega$ (rad$/t$)      & peak $0.70$ at $t{=}0.58$ & $0.64$--$0.87\to0.46$--$0.56$ \\
-        $\kappa$ ($10^{-3}$)    & $14.3$, min $4.2$ at $t{=}3.79$ & $44.4$ (block 0), $6.0$ (block 8) \\
+        $\|v\|$                 & peak $73.6$ at $t{=}3.93$ & $30.9\to172.7$ in steps \\
+        $\omega$ (rad$/t$)      & peak $0.70$ at $t{=}0.58$ & $0.65$--$1.18\to0.45$--$0.89$ \\
+        $\kappa$ ($10^{-3}$)    & $14.5$, min $4.4$ at $t{=}3.74$ & $21.0$ (block 0), $6.4$ (block 8) \\
         $a_n/\|a\|$             & $0.95$ & $0.97$ \\
-        $\|a\|$, first$\to$last & $34.3\to8.4$ & $14.5\to53.5$ \\
+        $\|a\|$, first$\to$last & $34.0\to8.3$ & $21.9\to133.0$ \\
         turn at boundary        & -- & $\turnLow$--$\turnHigh^\circ$ \\
         sign flips, switch      & -- & $\signFlipBoundary\%$ \\
         sign flips, inside      & $\signFlipInsideTied\%$ & $\signFlipInsideUntied\%$ \\
@@ -73,14 +81,14 @@ The shared field traces one arc in three phases (\cref{fig:kinematics-compare}, 
 Early on the speed is moderate while $\omega$ and $\kappa$ peak
 ($0.70\,\mathrm{rad}/t$ at $t{=}0.58$), so the heading turns by about $40^\circ$ per
 unit of depth: small steps that keep changing direction.
-The tangential acceleration then turns positive, peaks at $t{=}2.34$ and crosses zero
-at $t{=}3.98$, where the speed peaks; $\kappa$ reaches its minimum just before
-($4.2{\times}10^{-3}$ at $t{=}3.79$, about $18^\circ$ per unit of depth).
-The tangent still carries $28\%$ of $\|a\|$, a large share in a $75{,}000$-dimensional
+The tangential acceleration then turns positive, peaks at $t{=}2.28$ and crosses zero
+at $t{=}3.93$, where the speed peaks; $\kappa$ reaches its minimum just before
+($4.4{\times}10^{-3}$ at $t{=}3.74$, about $18^\circ$ per unit of depth).
+The tangent still carries $26\%$ of $\|a\|$, a large share in a $75{,}000$-dimensional
 state, but $a_n$ never vanishes.
-After mid-horizon the field brakes ($a_t$ is most negative at $t{=}5.35$), the speed
+After mid-horizon the field brakes ($a_t$ is most negative at $t{=}5.29$), the speed
 falls and $\omega$ rebounds near $t{=}5.8$.
-At $t{=}9$ the speed is still $41.7$ with $\omega{=}0.20$: the state is coasting, not
+At $t{=}9$ the speed is still $40.9$ with $\omega{=}0.20$: the state is coasting, not
 at a fixed point, which is consistent with the collapse when the integration continues
 past $T$ (\cref{sec:usable-limit}).
 
@@ -99,10 +107,10 @@ that neighbouring blocks do not share a direction.
 At the switch, $\signFlipBoundary\%$ of the coordinates of $v$ change sign, against
 $\signFlipInsideUntied\%$ per micro-step inside a block and $\signFlipInsideTied\%$ in
 the tied model, which has no boundaries.
-Inside a block the motion is short: $\omega$ starts at $0.64$--$0.87$ and settles at
-$0.46$--$0.56$, and $\kappa$ falls from $4.4{\times}10^{-2}$ in the first block to
-$6.0{\times}10^{-3}$ in the last as the speed grows.
-The speed envelope rises in steps, from $14.8$ in the first block to $112.5$ at the
+Inside a block the motion is short: $\omega$ starts at $0.65$--$1.18$ and settles at
+$0.45$--$0.89$, and $\kappa$ falls from $2.1{\times}10^{-2}$ in the first block to
+$6.4{\times}10^{-3}$ in the last as the speed grows.
+The speed envelope rises in steps, from $30.9$ in the first block to $172.7$ at the
 start of the last, with no stage-wide acceleration and braking.
 The path is therefore a chain of nine shallow arcs joined by near-orthogonal turns;
 \cref{sec:nine-directions} measures how these pieces add up.

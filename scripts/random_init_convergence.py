@@ -34,6 +34,7 @@ if str(_REPO) not in sys.path:
 from data.imagenet import ImageNetDataset  # noqa: E402
 from data.transforms.transforms import build_val_transforms  # noqa: E402
 from scripts import feature_map_explorer as fme  # noqa: E402
+from utils.checkpoints import dominant_channels, ignore_top_k, probe_root  # noqa: E402
 from scripts.compare_solver_convergence import (  # noqa: E402
     build_convnext,
     build_shared,
@@ -43,7 +44,8 @@ from scripts.compare_solver_convergence import (  # noqa: E402
 
 EULER_R = (1, 10, 100, 1000)
 REF = ("RK4", 100)
-MASSIVE_CHANNEL = {"blocks": 195, "tied": 236}
+# Trained ConvNeXt rows zero their dominant channel, detected per checkpoint ("auto").
+MASSIVE_KINDS = ("blocks", "tied")
 KINDS = ("blocks", "tied", "resnet50", "resnet101", "swin")
 
 
@@ -104,11 +106,12 @@ def builder(kind: str):
     return lambda m, R: build_generic(kind, m, repeats=R, euler_step=1.0 / R)
 
 
-def dominant_channel(x: torch.Tensor) -> tuple[int, float]:
-    """Channel with the largest mean spatial norm, and its ratio to the median channel."""
+def dominant_channel(x: torch.Tensor) -> tuple[list[int], float]:
+    """IGNORE_TOP_K channels with the largest mean spatial norm, and the top one's ratio
+    to the median channel."""
     per_ch = x.flatten(2).norm(dim=2).mean(0)
-    top = int(per_ch.argmax())
-    return top, float(per_ch[top] / per_ch.median().clamp_min(1e-30))
+    top = [int(c) for c in per_ch.topk(ignore_top_k()).indices]
+    return top, float(per_ch[top[0]] / per_ch.median().clamp_min(1e-30))
 
 
 @torch.no_grad()
@@ -152,14 +155,15 @@ def measure(model, kind, label, gain, idx, kw, ignores=(None,)) -> list[dict]:
     rows = []
     for ignore in ignores:
         if ignore == "auto":
-            ignore = [top]
+            fixed = dominant_channels({"blocks": "convnext", "tied": "convnext_shared"}.get(kind, ""))
+            ignore = fixed if (fixed and label == "trained") else list(top)
         rho, n0, nT = step_ratio(enter, r1, idx, ignore=ignore, **kw)
         for (meth, R), x in xs.items():
             if (meth, R) == REF:
                 continue
             s = pairwise_stats(x, xs[REF], ignore)
             rows.append(dict(
-                model=kind, init=label, gain=gain, ignore_ch=ignore[0] if ignore else None,
+                model=kind, init=label, gain=gain, ignore_ch="+".join(map(str, ignore)) if ignore else None,
                 solver="Euler" if meth == "RK1" else meth, R=R,
                 rel=s["rel_mean"], cos=s["cos_mean"], angle_deg=s["angle_mean_deg"],
                 step_ratio=rho, norm_x0=n0, norm_xT=nT, finite=bool(torch.isfinite(x).all()),
@@ -179,7 +183,7 @@ def main() -> None:
     p.add_argument("--batch-size", type=int, default=8)
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--no-trained", action="store_true")
-    p.add_argument("--out", type=Path, default=_REPO / "outputs" / "random_init_convergence" / "xavier.csv")
+    p.add_argument("--out", type=Path, default=probe_root() / "random_init_convergence" / "xavier.csv")
     args = p.parse_args()
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
@@ -192,7 +196,7 @@ def main() -> None:
     for kind in args.models:
         if not args.no_trained:
             m = trained_model(kind).to(device).eval()
-            ignores = [[MASSIVE_CHANNEL[kind]]] if kind in MASSIVE_CHANNEL else [None, "auto"]
+            ignores = ["auto"] if kind in MASSIVE_KINDS else [None, "auto"]
             rows += measure(m, kind, "trained", float("nan"), idx, kw, ignores)
             del m
         for g in args.gains:

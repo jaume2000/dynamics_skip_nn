@@ -37,22 +37,13 @@ from models.backbones.convnext import ConvNextV1
 from models.backbones.delta_convnext import DeltaConvNext
 from models.backbones.interpoled_convnext import InterpoledConvNextV1
 from models.backbones.rk_integrate import residual_rk_step
+from utils.checkpoints import outputs_root, tied_checkpoint, untied_checkpoint
 from utils.env import load_dotenv
 
 load_dotenv()
 
-SHARED_CKPT = Path(
-    os.environ.get(
-        "SHARED_CONVNEXT_CHECKPOINT",
-        str(_REPO_ROOT / "outputs" / "shared_convnextv1_imagenet" / "weights" / "last.pth"),
-    )
-)
-CONVNEXT_CKPT = Path(
-    os.environ.get(
-        "CONVNEXT_CHECKPOINT",
-        str(_REPO_ROOT / "outputs" / "convnextv1_imagenet" / "weights" / "last.pth"),
-    )
-)
+SHARED_CKPT = tied_checkpoint()  # PAIR / SHARED_CONVNEXT_CHECKPOINT
+CONVNEXT_CKPT = untied_checkpoint()  # PAIR / CONVNEXT_CHECKPOINT
 N_BLOCKS = 9
 
 
@@ -434,11 +425,11 @@ def plot_curves(df: pd.DataFrame, out_dir: Path, *, R: int | None) -> None:
 def default_out_dir(R: int | None, only: list[str]) -> Path:
     if R is not None and R > 1:
         tag = "_".join(only)
-        return _REPO_ROOT / "outputs" / f"prefix_s4_head_acc_{tag}_R{R}"
+        return outputs_root() / f"prefix_s4_head_acc_{tag}_R{R}"
     return Path(
         os.environ.get(
             "PREFIX_S4_OUT",
-            str(_REPO_ROOT / "outputs" / "prefix_s4_head_acc"),
+            str(outputs_root() / "prefix_s4_head_acc"),
         )
     )
 

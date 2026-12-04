@@ -1,0 +1,8 @@
+eval $(ssh-agent)
+step ssh login jaume@mycrospace.es --provisioner cineca-hpc
+
+# First connection after changing HostName (stores the node's host key)
+ssh -o StrictHostKeyChecking=accept-new leonardo 'echo OK; hostname; echo $WORK'
+
+# Normal interactive login
+ssh leonardo

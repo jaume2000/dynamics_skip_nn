@@ -45,7 +45,10 @@ sys.path.insert(0, str(ROOT / "paper" / "scripts"))
 from plot_trajectory_pca import SHARED_KEY, TITLES, build  # noqa: E402
 
 FIG = ROOT / "paper" / "figures"
-CACHE_DIR = ROOT / "outputs" / "pooled_dynamics"
+from utils.checkpoints import dominant_channels, ignore_top_k, probe_root  # noqa: E402
+
+# IGNORE_TOP_K dominant channels are dropped (paper protocol: 2); caches under probe_root().
+CACHE_DIR = probe_root() / "pooled_dynamics"
 RUNS = {
     "shared_R100": dict(model=SHARED_KEY, depth=900, repeats=None, step=0.01, label="R=100"),
     "convnext_R100": dict(model="convnext", depth=None, repeats=100, step=0.01, label="R=100"),
@@ -164,8 +167,11 @@ def integrate(run: str, n_images: int, device) -> dict:
     x = enter(load(indices[:BATCH]))
     for f in fields:
         x = x + step * (f(x) - x)
-    massive = int(x.abs().amax(dim=(2, 3)).mean(dim=0).argmax())
-    print(f"[{run}] D={D} step={step:g} stored={len(stored)} massive channel={massive}")
+    removed = dominant_channels(spec["model"]) or [
+        int(c) for c in x.abs().amax(dim=(2, 3)).mean(dim=0).topk(ignore_top_k()).indices
+    ]
+    massive = removed[0]
+    print(f"[{run}] D={D} step={step:g} stored={len(stored)} removed channels={removed}")
 
     edges = lambda e: torch.as_tensor(e, device=device, dtype=torch.float32)
     acc = {
@@ -183,7 +189,7 @@ def integrate(run: str, n_images: int, device) -> dict:
     for start in range(0, len(indices), BATCH):
         idx = indices[start : start + BATCH]
         x = enter(load(idx))
-        keep = torch.tensor([c for c in range(x.shape[1]) if c != massive], device=device)
+        keep = torch.tensor([c for c in range(x.shape[1]) if c not in removed], device=device)
         B = x.shape[0]
         n_feat = keep.numel() * x.shape[2] * x.shape[3]
         X = torch.empty(len(stored), B, n_feat, device=device)

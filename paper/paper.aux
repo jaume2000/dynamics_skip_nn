@@ -1,7 +1,6 @@
 \relax 
 \providecommand\hyper@newdestlabel[2]{}
-\providecommand\HyField@AuxAddToFields[1]{}
-\providecommand\HyField@AuxAddToCoFields[2]{}
+\providecommand*\HyPL@Entry[1]{}
 \citation{johnson1984extensions,dasgupta2003elementary}
 \citation{halko2011finding}
 \citation{johnson1984extensions,dasgupta2003elementary}
@@ -13,6 +12,7 @@
 \citation{sander2022residualneuralnetworksdiscretize}
 \citation{cohen2021scaling}
 \citation{marion2024implicit}
+\HyPL@Entry{0<</S/D>>}
 \newlabel{sec:intro}{{1}{1}{}{section.1}{}}
 \newlabel{sec:intro@cref}{{[section][1][]1}{[1][1][]1}}
 \citation{he2016resnet}
@@ -22,6 +22,11 @@
 \citation{queiruga2020continuousindepthneuralnetworks}
 \citation{queiruga2020continuousindepthneuralnetworks,sander2022residualneuralnetworksdiscretize,cohen2021scaling,marion2024implicit}
 \citation{queiruga2020continuousindepthneuralnetworks}
+\providecommand*\caption@xref[2]{\@setref\relax\@undefined{#1}}
+\newlabel{fig:teaser}{{1}{2}{Stage-3 feature trajectories of a weight-tied ConvNeXt (left; $100$ applications of the shared block with $\Delta t{=}0.09$) and a standard ConvNeXt-T (right; each of nine blocks applied $R{=}100$ times with $\Delta t{=}0.01$), both integrated with Euler up to horizon $T{=}9$ (two dominant channels removed; $200$ ImageNet validation images, $20$ from each of $10$ classes). \textbf {Top:} states are flattened and mapped to $2048$ dimensions with a fixed Gaussian random projection \citep {johnson1984extensions,dasgupta2003elementary}, and PCA is fitted on all projected states of each model \citep {halko2011finding}; paths coloured by depth $t$, white dots mark integer $t$. \textbf {Bottom:} residual speed $\|f(x(t))\|$ (mean over images; shade: P10--P90). One shared block is a single autonomous field $\dot x = f(x)$; nine independent blocks switch the field at every integer, $\dot x = f_{\lfloor t\rfloor }(x)$}{figure.caption.1}{}}
+\newlabel{fig:teaser@cref}{{[figure][1][]1}{[1][1][]2}}
+\newlabel{sec:rel_work}{{2}{2}{}{section.2}{}}
+\newlabel{sec:rel_work@cref}{{[section][2][]2}{[1][2][]2}}
 \citation{liao2016bridging}
 \citation{sharesnet,savarese2019learning}
 \citation{dehghani2019universal,giannou2023looped}
@@ -29,11 +34,6 @@
 \citation{takase2021lessons,bae2024relaxed}
 \citation{bansal2022endtoend,geiping2025recurrent}
 \citation{bai2019deep}
-\providecommand*\caption@xref[2]{\@setref\relax\@undefined{#1}}
-\newlabel{fig:teaser}{{1}{2}{Stage-3 feature trajectories of a weight-tied ConvNeXt (left; $9R$ applications of the shared block with $R{=}100$, $\Delta t{=}0.09$) and a standard ConvNeXt-T (right; each of nine blocks applied $R{=}100$ times with $\Delta t{=}0.01$), both integrated with Euler up to horizon $T{=}9$ (massive channel removed; $200$ ImageNet validation images, $20$ from each of $10$ classes). \textbf {Top:} states are flattened and mapped to $2048$ dimensions with a fixed Gaussian random projection \citep {johnson1984extensions,dasgupta2003elementary}, and PCA is fitted on all projected states of each model \citep {halko2011finding}; paths coloured by depth $t$, white dots mark integer $t$. \textbf {Bottom:} residual speed $\|f(x(t))\|$ (mean over images; shade: P10--P90). One shared block is a single autonomous field $\dot x = f(x)$; nine independent blocks switch the field at every integer, $\dot x = f_{\lfloor t\rfloor }(x)$}{figure.caption.1}{}}
-\newlabel{fig:teaser@cref}{{[figure][1][]1}{[1][1][]2}}
-\newlabel{sec:rel_work}{{2}{2}{}{section.2}{}}
-\newlabel{sec:rel_work@cref}{{[section][2][]2}{[1][2][]2}}
 \citation{teerapittayanon2016branchynet}
 \citation{huang2018multiscaledense}
 \citation{kaya2019shallowdeep}
@@ -63,48 +63,45 @@
 \newlabel{eq:sum-of-integrals@cref}{{[equation][2][]2}{[1][3][]3}}
 \newlabel{eq:weight-tied-ode}{{3}{3}{}{equation.3.3}{}}
 \newlabel{eq:weight-tied-ode@cref}{{[equation][3][]3}{[1][3][]3}}
-\newlabel{eq:refined-stage}{{4}{3}{}{equation.3.4}{}}
-\newlabel{eq:refined-stage@cref}{{[equation][4][]4}{[1][3][]3}}
 \citation{bansal2022endtoend}
-\citation{liu2022convnext}
+\newlabel{eq:refined-stage}{{4}{4}{}{equation.3.4}{}}
+\newlabel{eq:refined-stage@cref}{{[equation][4][]4}{[1][3][]4}}
 \newlabel{sec:usable-limit}{{3.2}{4}{}{subsection.3.2}{}}
 \newlabel{sec:usable-limit@cref}{{[subsection][2][3]3.2}{[1][4][]4}}
 \newlabel{sec:fidelity}{{3.3}{4}{}{subsection.3.3}{}}
 \newlabel{sec:fidelity@cref}{{[subsection][3][3]3.3}{[1][4][]4}}
-\newlabel{tab:r-ablation}{{1}{4}{Euler refinement with $\Delta t{=}1/R$ ($T$ kept), ImageNet top-1 (\%). For the weight-tied model $R$ means $9R$ applications of the shared block. ODE limit: RK4 at $R{=}128$ (tied: $1024$ steps)}{table.caption.3}{}}
+\newlabel{tab:r-ablation}{{1}{4}{Euler refinement with $\Delta t{=}1/R$ ($T$ kept), ImageNet top-1 (\%). For the weight-tied model $R$ means $9R$ applications of the shared block. ODE limit: RK4 at $R{=}128$ (tied: $1024$ steps). CNX-T and Tied: first run of each (\cref {sec:weight_tied}); the second runs are in \cref {app:seeds}}{table.caption.3}{}}
 \newlabel{tab:r-ablation@cref}{{[table][1][]1}{[1][4][]4}}
 \newlabel{sec:one-flow}{{4}{4}{}{section.4}{}}
 \newlabel{sec:one-flow@cref}{{[section][4][]4}{[1][4][]4}}
 \newlabel{sec:weight_tied}{{4.1}{4}{}{subsection.4.1}{}}
 \newlabel{sec:weight_tied@cref}{{[subsection][1][4]4.1}{[1][4][]4}}
+\citation{liu2022convnext}
 \citation{sun2024massiveactivationslargelanguage,darcet2024vision}
 \citation{henaff2019perceptual,hosseini2023straighten,pandey2026trajectorygeometrytransformerrepresentations}
-\newlabel{fig:refinement}{{2}{5}{\textbf {Left:} top-1 against repetitions $R$ (solid: Euler; dashed: RK4), with $\Delta t{=}1/R$ so that $T{=}n$ is kept (weight-tied: $nR$ applications of the shared block). \textbf {Right:} residual norm $\|f(x)\|$ along stage~3 (mean and P5--P95 over 500 images). The untied field is piecewise constant in depth; the weight-tied model is a single smooth autonomous field}{figure.caption.2}{}}
+\newlabel{fig:refinement}{{2}{5}{\textbf {Left:} top-1 against repetitions $R$ (solid: Euler; dashed: RK4), with $\Delta t{=}1/R$ so that $T{=}n$ is kept (weight-tied: $nR$ applications of the shared block). \textbf {Right:} residual norm $\|f(x)\|$ along stage~3 (mean and P5--P95 over 500 images; two dominant channels removed; first runs). The untied field is piecewise constant in depth; the weight-tied model is a single smooth autonomous field}{figure.caption.2}{}}
 \newlabel{fig:refinement@cref}{{[figure][2][]2}{[1][4][]5}}
 \newlabel{sec:geometrical_analysis}{{4.2}{5}{}{subsection.4.2}{}}
 \newlabel{sec:geometrical_analysis@cref}{{[subsection][2][4]4.2}{[1][5][]5}}
 \newlabel{sec:massive_activations}{{4.2}{5}{}{subsection.4.2}{}}
 \newlabel{sec:massive_activations@cref}{{[subsection][2][4]4.2}{[1][5][]5}}
-\newlabel{tab:kinematics}{{2}{5}{Stage-3 kinematics ($R{=}100$, $N{=}500$, massive channel removed). Untied values inside blocks; sign flips: share of coordinates of $v$ that change sign across one micro-step}{table.caption.5}{}}
-\newlabel{tab:kinematics@cref}{{[table][2][]2}{[1][5][]5}}
-\newlabel{fig:kinematics-compare}{{3}{6}{Stage-3 kinematics over $T{=}9$ ($R{=}100$, Euler $\Delta t{=}0.01$; massive channel removed; mean and P5--P95 over $N{=}500$). \textbf {Top:} weight-tied ConvNeXt. \textbf {Bottom:} untied ConvNeXt-T. Columns: speed $\|v\|$, angular velocity $\omega $, acceleration $(\|a\|,a_t,a_n)$, curvature $\kappa {=}a_n/\|v\|^2$. On the untied row, pairs of micro-steps that straddle a block boundary are omitted from $\omega $, $a$ and $\kappa $: there $v$ is discontinuous and finite differences diverge as $\Delta t\!\to \!0$}{figure.caption.4}{}}
+\newlabel{fig:kinematics-compare}{{3}{6}{Stage-3 kinematics over $T{=}9$ ($R{=}100$, Euler $\Delta t{=}0.01$; two dominant channels removed; mean and P5--P95 over $N{=}500$). \textbf {Top:} weight-tied ConvNeXt. \textbf {Bottom:} untied ConvNeXt-T. Columns: speed $\|v\|$, angular velocity $\omega $, acceleration $(\|a\|,a_t,a_n)$, curvature $\kappa {=}a_n/\|v\|^2$. On the untied row, pairs of micro-steps that straddle a block boundary are omitted from $\omega $, $a$ and $\kappa $: there $v$ is discontinuous and finite differences diverge as $\Delta t\!\to \!0$}{figure.caption.4}{}}
 \newlabel{fig:kinematics-compare@cref}{{[figure][3][]3}{[1][5][]6}}
+\newlabel{tab:kinematics}{{2}{6}{Stage-3 kinematics ($R{=}100$, $N{=}500$, two dominant channels removed). Untied values inside blocks; sign flips: share of coordinates of $v$ that change sign across one micro-step}{table.caption.5}{}}
+\newlabel{tab:kinematics@cref}{{[table][2][]2}{[1][5][]6}}
 \newlabel{sec:nine-directions}{{4.3}{6}{}{subsection.4.3}{}}
 \newlabel{sec:nine-directions@cref}{{[subsection][3][4]4.3}{[1][6][]6}}
 \newlabel{sec:coherence}{{4.3}{6}{}{subsection.4.3}{}}
 \newlabel{sec:coherence@cref}{{[subsection][3][4]4.3}{[1][6][]6}}
-\newlabel{tab:coherence}{{3}{6}{Basis-independent transport statistics of stage~3, mean over $500$ images (std across images $\le 0.021$ for straightness and $\le 0.035$ for cosines). Str.: $\|x_T-x_0\|$ over path length (arc at $R{=}100$, chords at $R{=}1$); chords: $\|x_T-x_0\|$ over the sum of block chords; $\overline {\cos }$: mean off-diagonal cosine; $E$: opposed fraction; align: mean $\cos (\Delta x_k,x_T-x_0)$; $t_{50}$: first $t$ with $p(t)\ge 0.5$}{table.caption.7}{}}
-\newlabel{tab:coherence@cref}{{[table][3][]3}{[1][6][]6}}
-\citation{alain2016probes,belrose2023tuned}
-\newlabel{fig:transport}{{4}{7}{Basis-independent transport statistics of stage~3 ($R{=}100$, $N{=}500$, massive channel removed). \textbf {Top left:} mean cosine between block increments $\Delta x_j$ and $\Delta x_k$ for a random untied stage of matched strength, the untied ConvNeXt-T and the weight-tied model. \textbf {Top right:} progress $p(t)$ along the chord $x_T-x_0$ (dashed: diagonal). \textbf {Bottom left:} survival $s_k$, the net projection of all later increments on $\Delta x_k$ in units of $\|\Delta x_k\|^2$ ($s_k<0$: later blocks oppose block $k$). \textbf {Bottom right:} alignment of each increment with the total displacement. Bands: P10--P90 over images}{figure.caption.6}{}}
+\newlabel{fig:transport}{{4}{7}{Basis-independent transport statistics of stage~3 ($R{=}100$, $N{=}500$, two dominant channels removed). \textbf {Top left:} mean cosine between block increments $\Delta x_j$ and $\Delta x_k$ for a random untied stage of matched strength, the untied ConvNeXt-T and the weight-tied model. \textbf {Top right:} progress $p(t)$ along the chord $x_T-x_0$ (dashed: diagonal). \textbf {Bottom left:} survival $s_k$, the net projection of all later increments on $\Delta x_k$ in units of $\|\Delta x_k\|^2$ ($s_k<0$: later blocks oppose block $k$). \textbf {Bottom right:} alignment of each increment with the total displacement. Bands: P10--P90 over images}{figure.caption.6}{}}
 \newlabel{fig:transport@cref}{{[figure][4][]4}{[1][6][]7}}
+\newlabel{tab:coherence}{{3}{7}{Basis-independent transport statistics of stage~3, mean over $500$ images (std across images $\le 0.021$ for straightness and $\le 0.034$ for cosines; two dominant channels removed; first runs, second runs in \cref {app:seeds}). Str.: $\|x_T-x_0\|$ over path length (arc at $R{=}100$, chords at $R{=}1$); chords: $\|x_T-x_0\|$ over the sum of block chords; $\overline {\cos }$: mean off-diagonal cosine; $E$: opposed fraction; align: mean $\cos (\Delta x_k,x_T-x_0)$; $t_{50}$: first $t$ with $p(t)\ge 0.5$}{table.caption.7}{}}
+\newlabel{tab:coherence@cref}{{[table][3][]3}{[1][6][]7}}
 \newlabel{eq:straightness-decomp}{{5}{7}{}{equation.4.5}{}}
 \newlabel{eq:straightness-decomp@cref}{{[equation][5][]5}{[1][7][]7}}
-\citation{dehghani2019universal,giannou2023looped}
+\citation{alain2016probes,belrose2023tuned}
 \newlabel{sec:buys-costs}{{5}{8}{}{section.5}{}}
-\newlabel{sec:buys-costs@cref}{{[section][5][]5}{[1][7][]8}}
-\newlabel{sec:discussion}{{6}{8}{}{section.6}{}}
-\newlabel{sec:discussion@cref}{{[section][6][]6}{[1][8][]8}}
+\newlabel{sec:buys-costs@cref}{{[section][5][]5}{[1][8][]8}}
 \newlabel{fig:prefix-acc}{{5}{8}{Top-1 (left) and cross-entropy (right) of each model's frozen stage~4 and head on stage-3 prefixes (full validation). Solid: refined path ($R{=}20$, $\Delta t{=}0.05$); open markers: native prefixes at block ends. The tied stage is readable much earlier; a low early score does not imply that early features lack information}{figure.caption.8}{}}
 \newlabel{fig:prefix-acc@cref}{{[figure][5][]5}{[1][8][]8}}
 \newlabel{fig:block-evals}{{6}{8}{ImageNet top-1 against the number of stage-3 block evaluations (Euler counts $1$ per step), without retraining. Purple solid: native tied prefixes ($k{=}1{\ldots }9$). Blue solid: native untied prefixes. Blue dashed: selected untied subsequences from App.~\ref {app:block-ops}. Blue dotted: equispaced untied subsets $\mathrm {round}(\mathrm {linspace}(0,8,L))$ with $\Delta t{=}9/L$ (\cref {tab:app-equispaced}). Purple dotted: coarse Euler of the tied stage at $T{=}9$ (App.~\ref {app:solvers}). Horizontal lines: full-depth accuracy of each model. The tied stage dominates at few evaluations through its prefixes; the untied stage wins at nine; coarse Euler of the tied stage is not the way to save compute}{figure.caption.9}{}}
@@ -112,6 +109,13 @@
 \citation{savarese2019learning}
 \citation{takase2021lessons}
 \citation{bae2024relaxed}
+\citation{dehghani2019universal,giannou2023looped}
+\newlabel{sec:discussion}{{6}{9}{}{section.6}{}}
+\newlabel{sec:discussion@cref}{{[section][6][]6}{[1][9][]9}}
+\newlabel{tab:headline}{{4}{9}{Headline measurements on ImageNet-1k. Top-1: mean over the two runs of each model we train (one recipe). Gap: $R{=}1$ to the ODE limit (\cref {tab:r-ablation}); straightness (Str.) and consecutive block cosine at $R{=}1$ for the untied families and at $R{=}100$ for the tied stage, two dominant channels removed (\cref {tab:coherence,app:arch-transport}). For our ConvNeXt-T models, entries are first run / second run (\cref {app:seeds}). Tied, $27$ apps.: same parameters as Tied, trained at $T{=}27$. Swin-T and the ResNets are torchvision checkpoints that we did not retrain}{table.caption.10}{}}
+\newlabel{tab:headline@cref}{{[table][4][]4}{[1][9][]9}}
+\newlabel{sec:conclusion}{{7}{9}{}{section.7}{}}
+\newlabel{sec:conclusion@cref}{{[section][7][]7}{[1][9][]9}}
 \bibdata{paper}
 \bibcite{ainsworth2023gitrebasin}{{1}{2023}{{Ainsworth et~al.}}{{Ainsworth, Hayase, and Srinivasa}}}
 \bibcite{alain2016probes}{{2}{2017}{{Alain \& Bengio}}{{Alain and Bengio}}}
@@ -119,10 +123,6 @@
 \bibcite{bae2024relaxed}{{4}{2025}{{Bae et~al.}}{{Bae, Fisch, Harutyunyan, Ji, Kim, and Schuster}}}
 \bibcite{bai2019deep}{{5}{2019}{{Bai et~al.}}{{Bai, Kolter, and Koltun}}}
 \bibcite{bansal2022endtoend}{{6}{2022}{{Bansal et~al.}}{{Bansal, Schwarzschild, Borgnia, Emam, Huang, Goldblum, and Goldstein}}}
-\newlabel{tab:headline}{{4}{9}{Headline measurements on ImageNet-1k. Top-1 and ODE limit from \cref {tab:r-ablation}; straightness (Str.) and consecutive block cosine at $R{=}1$ for the untied families and at $R{=}100$ for the tied stage (\cref {tab:coherence,app:arch-transport}); parameters from \cref {sec:weight_tied}. Tied $R{=}27$: same parameters as Tied, trained at $T{=}27$. Single runs with unmatched recipes. Swin-T and the ResNets are torchvision checkpoints that we did not retrain}{table.caption.10}{}}
-\newlabel{tab:headline@cref}{{[table][4][]4}{[1][8][]9}}
-\newlabel{sec:conclusion}{{7}{9}{}{section.7}{}}
-\newlabel{sec:conclusion@cref}{{[section][7][]7}{[1][9][]9}}
 \bibcite{belrose2023tuned}{{7}{2023}{{Belrose et~al.}}{{Belrose, Furman, Smith, Halawi, Ostrovsky, McKinney, Biderman, and Steinhardt}}}
 \bibcite{bengio2013representation}{{8}{2013}{{Bengio et~al.}}{{Bengio, Courville, and Vincent}}}
 \bibcite{sharesnet}{{9}{2017}{{Boulch}}{{}}}
@@ -186,62 +186,78 @@
 \citation{liu2022convnext}
 \citation{liu2022convnext}
 \citation{liu2022convnext}
-\newlabel{app:training}{{A}{13}{Impact Statement}{appendix.A}{}}
+\newlabel{app:training}{{A}{13}{}{appendix.A}{}}
 \newlabel{app:training@cref}{{[appendix][1][2147483647]A}{[1][13][]13}}
-\newlabel{app:solvers}{{B}{13}{Impact Statement}{appendix.B}{}}
-\newlabel{app:solvers@cref}{{[appendix][2][2147483647]B}{[1][13][]13}}
-\newlabel{app:solver-endpoints}{{C}{13}{Impact Statement}{appendix.C}{}}
-\newlabel{app:solver-endpoints@cref}{{[appendix][3][2147483647]C}{[1][13][]13}}
-\newlabel{tab:app-training}{{5}{14}{ImageNet-1k training settings. Official ConvNeXt-T from~\citet {liu2022convnext}; the remaining columns are the models we train. CNX-T: untied baseline. Tied: stage~3 shares one block ($9$ applications, $T{=}9$, $\Delta t{=}1$). $D{=}27$: same shared block applied $27$ times, trained from scratch at $T{=}27$, $\Delta t{=}1$ (same parameter count as Tied). All: one shared block per stage. dp0: untied ConvNeXt-T with stochastic depth off}{table.caption.13}{}}
+\newlabel{app:seeds}{{B}{13}{}{appendix.B}{}}
+\newlabel{app:seeds@cref}{{[appendix][2][2147483647]B}{[1][13][]13}}
+\newlabel{tab:app-training}{{5}{14}{ImageNet-1k training settings. Official ConvNeXt-T from~\citet {liu2022convnext}; the remaining columns are the models we train. CNX-T: untied baseline. Tied: stage~3 shares one block ($9$ applications, $T{=}9$, $\Delta t{=}1$). $D{=}27$: same shared block applied $27$ times, trained from scratch at $T{=}27$, $\Delta t{=}1$ (same parameter count as Tied). All: one shared block per stage. Processes $\times $ batch $\times $ gradient-accumulation steps; the two Tied entries are its two runs}{table.caption.12}{}}
 \newlabel{tab:app-training@cref}{{[table][5][2147483647]5}{[1][13][]14}}
-\newlabel{tab:app-cnx}{{6}{14}{ConvNeXt-T, piecewise-constant schedule, top-1 (\%)}{table.caption.14}{}}
-\newlabel{tab:app-cnx@cref}{{[table][6][2147483647]6}{[1][13][]14}}
-\newlabel{tab:app-swin}{{7}{14}{Swin-T, piecewise-constant schedule, top-1 (\%)}{table.caption.15}{}}
-\newlabel{tab:app-swin@cref}{{[table][7][2147483647]7}{[1][13][]14}}
-\newlabel{tab:app-r50}{{8}{14}{ResNet-50, piecewise-constant schedule, top-1 (\%)}{table.caption.16}{}}
-\newlabel{tab:app-r50@cref}{{[table][8][2147483647]8}{[1][13][]14}}
-\newlabel{tab:app-r101}{{9}{14}{ResNet-101, piecewise-constant schedule, top-1 (\%)}{table.caption.17}{}}
-\newlabel{tab:app-r101@cref}{{[table][9][2147483647]9}{[1][13][]14}}
+\newlabel{tab:app-seeds}{{6}{14}{Both runs of each model (two dominant channels removed; $500$ images). Gap: $R{=}1$ to the ODE limit (full validation). Min.\ $s_k$ and align at $R{=}100$; prefixes: native frozen-decoder top-1 at $t{=}3$ and $t{=}5$ (full validation)}{table.caption.13}{}}
+\newlabel{tab:app-seeds@cref}{{[table][6][2147483647]6}{[1][13][]14}}
+\newlabel{fig:app-seed-refinement}{{7}{14}{Change of top-1 from the native network under Euler refinement at fixed horizon, both runs of each model (full validation). Weight-tied: $9R$ applications of the shared block}{figure.caption.14}{}}
+\newlabel{fig:app-seed-refinement@cref}{{[figure][7][2147483647]7}{[1][13][]14}}
+\newlabel{app:solvers}{{C}{14}{}{appendix.C}{}}
+\newlabel{app:solvers@cref}{{[appendix][3][2147483647]C}{[1][14][]14}}
+\newlabel{fig:app-late-channel}{{8}{15}{Phase portraits of the stage-3 channels without the massive one ($R{=}100$, mean over $500$ images of the spatial mean (top) or spatial RMS (bottom) of the image-averaged state). Each grey line is one channel; the largest remaining channel at $t{=}9$ is highlighted, red over the last block ($t\in [8,9]$). Only the first untied run has a channel written by the last block (channel~$11$); image averaging understates it by about $2.5\times $}{figure.caption.16}{}}
+\newlabel{fig:app-late-channel@cref}{{[figure][8][2147483647]8}{[1][14][]15}}
+\newlabel{tab:app-topk}{{7}{15}{Transport statistics with the massive channel removed ($k{=}1$) or the two largest channels removed ($k{=}2$). Str.: $R{=}1$ / $R{=}100$; $\cos _{k,k+1}$ and $E$ at $R{=}1$; $t_{50}$ at $R{=}100$}{table.caption.15}{}}
+\newlabel{tab:app-topk@cref}{{[table][7][2147483647]7}{[1][13][]15}}
+\newlabel{tab:app-cnx}{{8}{15}{ConvNeXt-T (first run), piecewise-constant schedule, top-1 (\%)}{table.caption.17}{}}
+\newlabel{tab:app-cnx@cref}{{[table][8][2147483647]8}{[1][15][]15}}
+\newlabel{tab:app-swin}{{9}{15}{Swin-T, piecewise-constant schedule, top-1 (\%)}{table.caption.18}{}}
+\newlabel{tab:app-swin@cref}{{[table][9][2147483647]9}{[1][15][]15}}
+\newlabel{tab:app-r50}{{10}{16}{ResNet-50, piecewise-constant schedule, top-1 (\%)}{table.caption.19}{}}
+\newlabel{tab:app-r50@cref}{{[table][10][2147483647]10}{[1][15][]16}}
+\newlabel{tab:app-r101}{{11}{16}{ResNet-101, piecewise-constant schedule, top-1 (\%)}{table.caption.20}{}}
+\newlabel{tab:app-r101@cref}{{[table][11][2147483647]11}{[1][15][]16}}
+\newlabel{tab:app-shared-t9}{{12}{16}{Shared ConvNeXt-T, fixed $T{=}9$ ($\Delta t{=}1/R$; $9R$ shared steps), top-1 (\%)}{table.caption.21}{}}
+\newlabel{tab:app-shared-t9@cref}{{[table][12][2147483647]12}{[1][15][]16}}
+\newlabel{app:solver-endpoints}{{D}{16}{}{appendix.D}{}}
+\newlabel{app:solver-endpoints@cref}{{[appendix][4][2147483647]D}{[1][16][]16}}
+\newlabel{fig:shared-fractional}{{9}{16}{Weight-tied ConvNeXt-T at fixed $T{=}9$ with $9R\le 9$ steps (Euler solid, RK4 dashed)}{figure.caption.22}{}}
+\newlabel{fig:shared-fractional@cref}{{[figure][9][2147483647]9}{[1][16][]16}}
+\newlabel{fig:horizon}{{10}{16}{Weight-tied ConvNeXt-T: top-1 against horizon $T$. Red: fixed $\Delta t{=}1$ and more steps. Purple: nine steps with varying $\Delta t$ ($T{=}9\,\Delta t$). Both peak at the trained horizon $T{=}9$}{figure.caption.23}{}}
+\newlabel{fig:horizon@cref}{{[figure][10][2147483647]10}{[1][16][]16}}
+\newlabel{tab:app-solver-endpoints}{{13}{16}{Pairwise stage-3 endpoint agreement (mean over $N{=}32$; two dominant channels removed; first runs). Horizon $T{=}9$ in every row}{table.caption.24}{}}
+\newlabel{tab:app-solver-endpoints@cref}{{[table][13][2147483647]13}{[1][16][]16}}
 \citation{hairer1993solving}
 \citation{glorot2010understanding}
-\newlabel{tab:app-shared-t9}{{10}{15}{Shared ConvNeXt-T, fixed $T{=}9$ ($\Delta t{=}1/R$; $9R$ shared steps), top-1 (\%)}{table.caption.18}{}}
-\newlabel{tab:app-shared-t9@cref}{{[table][10][2147483647]10}{[1][13][]15}}
-\newlabel{fig:shared-fractional}{{7}{15}{Weight-tied ConvNeXt-T at fixed $T{=}9$ with $9R\le 9$ steps (Euler solid, RK4 dashed)}{figure.caption.19}{}}
-\newlabel{fig:shared-fractional@cref}{{[figure][7][2147483647]7}{[1][13][]15}}
-\newlabel{app:random-init}{{D}{15}{Impact Statement}{appendix.D}{}}
-\newlabel{app:random-init@cref}{{[appendix][4][2147483647]D}{[1][15][]15}}
-\newlabel{fig:horizon}{{8}{15}{Weight-tied ConvNeXt-T: top-1 against horizon $T$. Red: fixed $\Delta t{=}1$ and more steps. Purple: nine steps with varying $\Delta t$ ($T{=}9\,\Delta t$). Both peak at the trained horizon $T{=}9$}{figure.caption.20}{}}
-\newlabel{fig:horizon@cref}{{[figure][8][2147483647]8}{[1][13][]15}}
-\newlabel{tab:app-solver-endpoints}{{11}{15}{Pairwise stage-3 endpoint agreement (mean over $N{=}32$; ignore top-1 channel). Horizon $T{=}9$ in every row}{table.caption.21}{}}
-\newlabel{tab:app-solver-endpoints@cref}{{[table][11][2147483647]11}{[1][13][]15}}
-\newlabel{fig:dist-r1-compare}{{9}{16}{Refined ($R{=}100$) against native ($R{=}1$) stage-3 path for the untied (left) and weight-tied (right) ConvNeXt-T. \textbf {Top:} $\|x^{(R)}-x_{R{=}1}\|$ (solid) with both state norms for scale (dashed: refined; squares: native). \textbf {Bottom:} $\cos (x^{(R)},x_{R{=}1})$. Mean and P5--P95 over $500$ images; massive channel removed; dots mark the end of each native step}{figure.caption.22}{}}
-\newlabel{fig:dist-r1-compare@cref}{{[figure][9][2147483647]9}{[1][15][]16}}
-\newlabel{eq:step-ratio}{{6}{16}{Impact Statement}{equation.D.6}{}}
-\newlabel{eq:step-ratio@cref}{{[equation][6][2147483647]6}{[1][16][]16}}
+\newlabel{app:random-init}{{E}{17}{}{appendix.E}{}}
+\newlabel{app:random-init@cref}{{[appendix][5][2147483647]E}{[1][17][]17}}
+\newlabel{eq:step-ratio}{{6}{17}{}{equation.E.6}{}}
+\newlabel{eq:step-ratio@cref}{{[equation][6][2147483647]6}{[1][17][]17}}
 \citation{sun2025painters}
 \citation{queiruga2020continuousindepthneuralnetworks}
 \citation{chang2018multilevel}
 \citation{entezari2022permutation,ainsworth2023gitrebasin}
-\newlabel{tab:app-random-init}{{12}{17}{Angle between $x_T$ and the RK4 $R{=}100$ reference ($T{=}n$, mean over $N{=}32$). $g$: Xavier gain of the stage-3 blocks; $\rho $: mean relative step \eqref {eq:step-ratio}; $^\star $: gain matched to the trained $\rho $. Rows sorted by $\rho $}{table.caption.23}{}}
-\newlabel{tab:app-random-init@cref}{{[table][12][2147483647]12}{[1][16][]17}}
-\newlabel{app:block-ops}{{E}{17}{Impact Statement}{appendix.E}{}}
-\newlabel{app:block-ops@cref}{{[appendix][5][2147483647]E}{[1][17][]17}}
-\newlabel{tab:app-block-ops}{{13}{17}{Untied ConvNeXt-T stage~3 replaced by sequences of its own blocks, top-1 (\%). $T$: horizon $L\,\Delta t$. Native nine blocks: $80.96$}{table.caption.24}{}}
-\newlabel{tab:app-block-ops@cref}{{[table][13][2147483647]13}{[1][17][]17}}
-\newlabel{app:bilinear}{{F}{17}{Impact Statement}{appendix.F}{}}
-\newlabel{app:bilinear@cref}{{[appendix][6][2147483647]F}{[1][17][]17}}
-\newlabel{eq:bilinear-theta}{{7}{17}{Impact Statement}{equation.F.7}{}}
-\newlabel{eq:bilinear-theta@cref}{{[equation][7][2147483647]7}{[1][17][]17}}
+\newlabel{fig:dist-r1-compare}{{11}{18}{Refined ($R{=}100$) against native ($R{=}1$) stage-3 path for the untied (left) and weight-tied (right) ConvNeXt-T. \textbf {Top:} $\|x^{(R)}-x_{R{=}1}\|$ (solid) with both state norms for scale (dashed: refined; squares: native). \textbf {Bottom:} $\cos (x^{(R)},x_{R{=}1})$. Mean and P5--P95 over $500$ images; two dominant channels removed; dots mark the end of each native step}{figure.caption.25}{}}
+\newlabel{fig:dist-r1-compare@cref}{{[figure][11][2147483647]11}{[1][17][]18}}
+\newlabel{app:block-ops}{{F}{18}{}{appendix.F}{}}
+\newlabel{app:block-ops@cref}{{[appendix][6][2147483647]F}{[1][17][]18}}
+\newlabel{app:bilinear}{{G}{18}{}{appendix.G}{}}
+\newlabel{app:bilinear@cref}{{[appendix][7][2147483647]G}{[1][18][]18}}
+\newlabel{eq:bilinear-theta}{{7}{18}{}{equation.G.7}{}}
+\newlabel{eq:bilinear-theta@cref}{{[equation][7][2147483647]7}{[1][18][]18}}
 \citation{sun2024massiveactivationslargelanguage}
 \citation{sun2024massiveactivationslargelanguage}
-\newlabel{tab:app-equispaced}{{14}{18}{Equispaced untied stage-3 subsets at $T{=}9$, ImageNet top-1 (\%). Indices: $\mathrm {round}(\mathrm {linspace}(0,8,L))$, unique, order preserved}{table.caption.25}{}}
-\newlabel{tab:app-equispaced@cref}{{[table][14][2147483647]14}{[1][17][]18}}
-\newlabel{app:massive-activations}{{G}{18}{Impact Statement}{appendix.G}{}}
-\newlabel{app:massive-activations@cref}{{[appendix][7][2147483647]G}{[1][18][]18}}
-\newlabel{tab:app-bilinear}{{15}{18}{Bilinear weight interpolation, Euler, top-1 (\%)}{table.caption.26}{}}
-\newlabel{tab:app-bilinear@cref}{{[table][15][2147483647]15}{[1][18][]18}}
-\newlabel{fig:bilinear-norm}{{10}{18}{ConvNeXt-T residual norm along stage~3 at $R{=}100$: piecewise-constant against bilinear weights (mean and P5--P95 over 500 images)}{figure.caption.27}{}}
-\newlabel{fig:bilinear-norm@cref}{{[figure][10][2147483647]10}{[1][18][]18}}
+\newlabel{tab:app-random-init}{{14}{19}{Angle between $x_T$ and the RK4 $R{=}100$ reference ($T{=}n$, mean over $N{=}32$). $g$: Xavier gain of the stage-3 blocks; $\rho $: mean relative step \eqref {eq:step-ratio}; $^\star $: gain matched to the trained $\rho $. Trained ConvNeXt rows: first runs, two dominant channels removed. Rows sorted by $\rho $}{table.caption.26}{}}
+\newlabel{tab:app-random-init@cref}{{[table][14][2147483647]14}{[1][17][]19}}
+\newlabel{app:massive-activations}{{H}{19}{}{appendix.H}{}}
+\newlabel{app:massive-activations@cref}{{[appendix][8][2147483647]H}{[1][19][]19}}
+\newlabel{tab:app-block-ops}{{15}{19}{Untied ConvNeXt-T stage~3 replaced by sequences of its own blocks, top-1 (\%). $T$: horizon $L\,\Delta t$. Native nine blocks: $\accUntiedSZero $}{table.caption.27}{}}
+\newlabel{tab:app-block-ops@cref}{{[table][15][2147483647]15}{[1][18][]19}}
+\newlabel{tab:app-equispaced}{{16}{19}{Equispaced untied stage-3 subsets at $T{=}9$, ImageNet top-1 (\%). Indices: $\mathrm {round}(\mathrm {linspace}(0,8,L))$, unique, order preserved}{table.caption.28}{}}
+\newlabel{tab:app-equispaced@cref}{{[table][16][2147483647]16}{[1][18][]19}}
+\newlabel{tab:app-bilinear}{{17}{19}{Bilinear weight interpolation, Euler, top-1 (\%). $\Delta $: against the piecewise-constant schedule at the same $R$ (\cref {tab:r-ablation}). CNX-T: first untied run}{table.caption.29}{}}
+\newlabel{tab:app-bilinear@cref}{{[table][17][2147483647]17}{[1][18][]19}}
+\newlabel{fig:bilinear-norm}{{12}{20}{ConvNeXt-T residual norm along stage~3 at $R{=}100$: piecewise-constant against bilinear weights (mean and P5--P95 over 500 images)}{figure.caption.30}{}}
+\newlabel{fig:bilinear-norm@cref}{{[figure][12][2147483647]12}{[1][19][]20}}
+\newlabel{fig:massive-norms}{{13}{20}{Stage-3 exit channel norms on the shared ConvNeXt ($R{=}1$, $9$ applications). Channel~$236$ (red) is the massive activation used in the ablations below}{figure.caption.31}{}}
+\newlabel{fig:massive-norms@cref}{{[figure][13][2147483647]13}{[1][20][]20}}
+\newlabel{tab:app-massive-zero}{{18}{20}{Shared ConvNeXt-T ImageNet validation when zeroing one stage-3 channel after every residual step. Random: mean and range over $20$ channels}{table.caption.32}{}}
+\newlabel{tab:app-massive-zero@cref}{{[table][18][2147483647]18}{[1][20][]20}}
+\newlabel{fig:massive-delta-loss}{{14}{20}{$\Delta $loss vs.\ baseline when zeroing one stage-3 channel on the shared ConvNeXt. Random channels ($n{=}20$ per $R$) cluster near zero; the outlier (vertical lines) sits near $\Delta \mathrm {loss}\approx 0.7$ for both $R{=}1$ and $R{=}10$}{figure.caption.33}{}}
+\newlabel{fig:massive-delta-loss@cref}{{[figure][14][2147483647]14}{[1][20][]20}}
 \citation{pmlr-v306-sun26d}
 \citation{ioffe2015batchnorm}
 \citation{gan2025ditf}
@@ -249,26 +265,22 @@
 \citation{strogatz2015nonlinear}
 \citation{dupont2019augmented}
 \citation{sun2024massiveactivationslargelanguage}
-\newlabel{fig:massive-norms}{{11}{19}{Stage-3 exit channel norms on the shared ConvNeXt ($R{=}1$, $9$ applications). Channel~$236$ (red) is the massive activation used in the ablations below}{figure.caption.28}{}}
-\newlabel{fig:massive-norms@cref}{{[figure][11][2147483647]11}{[1][18][]19}}
-\newlabel{tab:app-massive-zero}{{16}{19}{Shared ConvNeXt-T ImageNet validation when zeroing one stage-3 channel after every residual step. Random: mean and range over $20$ channels}{table.caption.29}{}}
-\newlabel{tab:app-massive-zero@cref}{{[table][16][2147483647]16}{[1][18][]19}}
-\newlabel{fig:massive-delta-loss}{{12}{19}{$\Delta $loss vs.\ baseline when zeroing one stage-3 channel on the shared ConvNeXt. Random channels ($n{=}20$ per $R$) cluster near zero; the outlier (vertical lines) sits near $\Delta \mathrm {loss}\approx 0.7$ for both $R{=}1$ and $R{=}10$}{figure.caption.30}{}}
-\newlabel{fig:massive-delta-loss@cref}{{[figure][12][2147483647]12}{[1][18][]19}}
-\newlabel{fig:massive-phase}{{13}{20}{Phase portraits of stage-3 channel means $(\mathrm {mean}_{H,W}(x_d),\,\mathrm {mean}_{H,W}(h_d))$ over $T{=}9$ ($\Delta t{=}0.01$, $N{=}500$ images). \textbf {Left:} shared ConvNeXt ($900$ applications of the shared block). \textbf {Right:} untied ConvNeXt-T ($R{=}100$). One channel reaches spatial means more than an order of magnitude larger than those of the remaining 383 channels, which stay close to the origin}{figure.caption.31}{}}
-\newlabel{fig:massive-phase@cref}{{[figure][13][2147483647]13}{[1][19][]20}}
-\newlabel{fig:swin-massive}{{14}{20}{Swin-T stage~3 ($R{=}100$, $\Delta t{=}0.01$, $T{=}6$, $N{=}500$ images). \textbf {Left:} one trajectory per spatial position, $(\|x_d\|_C,\,\|h_d\|_C)$; the four outlying trajectories are the corner tokens. \textbf {Right:} one trajectory per channel, $(\mathrm {mean}_{H,W}(x_d),\,\mathrm {mean}_{H,W}(h_d))$; one channel grows above the rest in a block-wise sawtooth}{figure.caption.32}{}}
-\newlabel{fig:swin-massive@cref}{{[figure][14][2147483647]14}{[1][19][]20}}
-\newlabel{fig:swin-corner-slice}{{15}{21}{Residual $h_d$ of Swin-T stage~3 at step $d{=}579$ (last block), averaged over $500$ images and shown as channel by height slices at the last column (\textbf {top}) and at $W{=}0$ (\textbf {bottom}). Rows $0$ and $13$ of each panel are the four corner tokens, which share the same dominant channels and signs}{figure.caption.33}{}}
-\newlabel{fig:swin-corner-slice@cref}{{[figure][15][2147483647]15}{[1][19][]21}}
-\newlabel{app:per-coordinate}{{H}{21}{Impact Statement}{appendix.H}{}}
-\newlabel{app:per-coordinate@cref}{{[appendix][8][2147483647]H}{[1][21][]21}}
-\newlabel{fig:pooled-dynamics}{{16}{22}{Stage-3 coordinates pooled over $500$ images ($R{=}100$; massive channel removed). \textbf {Top:} weight-tied ConvNeXt; \textbf {bottom:} untied ConvNeXt-T. \textbf {Left:} per-coordinate progress $p_i(t)$ (median and P5--P95; thin lines: random coordinates). \textbf {Middle:} velocity toward the final value, coordinates sorted by peak time (red: toward the end state; blue: away). \textbf {Right:} phase density $(p_i,\,h_i/\mathrm {net}_i)$}{figure.caption.35}{}}
-\newlabel{fig:pooled-dynamics@cref}{{[figure][16][2147483647]16}{[1][21][]22}}
-\newlabel{tab:app-per-coordinate}{{17}{22}{Per-coordinate statistics of stage~3 at integer times ($R{=}100$, $500$ images, massive channel removed) for the real increments and for Gaussian increments with the same Gram matrix (mean over three seeds; std $\le 0.001$)}{table.caption.34}{}}
-\newlabel{tab:app-per-coordinate@cref}{{[table][17][2147483647]17}{[1][21][]22}}
-\newlabel{app:arch-transport}{{I}{22}{Impact Statement}{appendix.I}{}}
-\newlabel{app:arch-transport@cref}{{[appendix][9][2147483647]I}{[1][21][]22}}
-\newlabel{tab:app-arch-transport}{{18}{22}{Stage-3 Gram statistics at $R{=}1$ (mean over $500$ images). $s_k{<}0$: share of image and block pairs with negative survival; $E$: opposed fraction}{table.caption.36}{}}
-\newlabel{tab:app-arch-transport@cref}{{[table][18][2147483647]18}{[1][22][]22}}
-\gdef \@abspage@last{23}
+\newlabel{tab:app-exit-ablation}{{19}{21}{Top-1 change (points) when one stage-3 exit channel is replaced by zero or by its per-position mean (full validation). Ch.: rank-1 / rank-2 channel index. Random: worst of $10$ random channels, zeroed}{table.caption.34}{}}
+\newlabel{tab:app-exit-ablation@cref}{{[table][19][2147483647]19}{[1][21][]21}}
+\newlabel{fig:massive-phase}{{15}{22}{Phase portraits of stage-3 channel means $(\mathrm {mean}_{H,W}(x_d),\,\mathrm {mean}_{H,W}(h_d))$ over $T{=}9$ ($\Delta t{=}0.01$, $N{=}500$ images). \textbf {Left:} shared ConvNeXt ($900$ applications of the shared block). \textbf {Right:} untied ConvNeXt-T, first run ($R{=}100$). One channel reaches spatial means more than an order of magnitude larger than those of the remaining 383 channels, which stay close to the origin}{figure.caption.35}{}}
+\newlabel{fig:massive-phase@cref}{{[figure][15][2147483647]15}{[1][21][]22}}
+\newlabel{fig:swin-massive}{{16}{22}{Swin-T stage~3 ($R{=}100$, $\Delta t{=}0.01$, $T{=}6$, $N{=}500$ images). \textbf {Left:} one trajectory per spatial position, $(\|x_d\|_C,\,\|h_d\|_C)$; the four outlying trajectories are the corner tokens. \textbf {Right:} one trajectory per channel, $(\mathrm {mean}_{H,W}(x_d),\,\mathrm {mean}_{H,W}(h_d))$; one channel grows above the rest in a block-wise sawtooth}{figure.caption.36}{}}
+\newlabel{fig:swin-massive@cref}{{[figure][16][2147483647]16}{[1][21][]22}}
+\newlabel{fig:swin-corner-slice}{{17}{22}{Residual $h_d$ of Swin-T stage~3 at step $d{=}579$ (last block), averaged over $500$ images and shown as channel by height slices at the last column (\textbf {top}) and at $W{=}0$ (\textbf {bottom}). Rows $0$ and $13$ of each panel are the four corner tokens, which share the same dominant channels and signs}{figure.caption.37}{}}
+\newlabel{fig:swin-corner-slice@cref}{{[figure][17][2147483647]17}{[1][21][]22}}
+\newlabel{app:per-coordinate}{{I}{23}{}{appendix.I}{}}
+\newlabel{app:per-coordinate@cref}{{[appendix][9][2147483647]I}{[1][23][]23}}
+\newlabel{tab:app-per-coordinate}{{20}{24}{Per-coordinate statistics of stage~3 at integer times ($R{=}100$, $500$ images, two dominant channels removed; first runs) for the real increments and for Gaussian increments with the same Gram matrix (mean over three seeds; std $\le 0.001$)}{table.caption.38}{}}
+\newlabel{tab:app-per-coordinate@cref}{{[table][20][2147483647]20}{[1][23][]24}}
+\newlabel{app:arch-transport}{{J}{24}{}{appendix.J}{}}
+\newlabel{app:arch-transport@cref}{{[appendix][10][2147483647]J}{[1][24][]24}}
+\newlabel{tab:app-arch-transport}{{21}{24}{Stage-3 Gram statistics at $R{=}1$ (mean over $500$ images). $s_k{<}0$: share of image and block pairs with negative survival; $E$: opposed fraction}{table.caption.40}{}}
+\newlabel{tab:app-arch-transport@cref}{{[table][21][2147483647]21}{[1][24][]24}}
+\newlabel{fig:pooled-dynamics}{{18}{25}{Stage-3 coordinates pooled over $500$ images ($R{=}100$; two dominant channels removed; first runs). \textbf {Top:} weight-tied ConvNeXt; \textbf {bottom:} untied ConvNeXt-T. \textbf {Left:} per-coordinate progress $p_i(t)$ (median and P5--P95; thin lines: random coordinates). \textbf {Middle:} velocity toward the final value, coordinates sorted by peak time (red: toward the end state; blue: away). \textbf {Right:} phase density $(p_i,\,h_i/\mathrm {net}_i)$}{figure.caption.39}{}}
+\newlabel{fig:pooled-dynamics@cref}{{[figure][18][2147483647]18}{[1][24][]25}}
+\gdef \@abspage@last{25}

@@ -29,13 +29,17 @@ import torch
 from tqdm import tqdm
 
 from models.backbones.delta_convnext import CustomForwardConfig, DeltaConvNext
+from utils.checkpoints import outputs_root, tied_checkpoint
 from utils.env import load_dotenv
 
 # --- Experiment config (edit here) ---
 EXPERIMENT_NAME = "sharedConvnextAblation"
 # Same checkpoint as scripts/feature_map_explorer.py SHARED_CHECKPOINT.
-CHECKPOINT = _REPO_ROOT / "outputs" / "shared_convnextv1_imagenet" / "weights" / "last.pth"
-OUTPUT_DIR = _REPO_ROOT / "outputs" / EXPERIMENT_NAME
+# PAIR / SHARED_CONVNEXT_CHECKPOINT (utils/checkpoints.py); s0 reuses the legacy table.
+CHECKPOINT = tied_checkpoint()
+OUTPUT_DIR = outputs_root() / EXPERIMENT_NAME
+# SHARED_NAMES=D9_ES1_T9_RK1,... keeps only those rows (e.g. the robustness subset).
+SHARED_NAMES = {n for n in os.environ.get("SHARED_NAMES", "").split(",") if n}
 
 BATCH_SIZE = 1024
 NUM_WORKERS = 16
@@ -388,6 +392,8 @@ def main() -> None:
         n_blocks = args.n_blocks
         tail = [n_blocks, n_blocks + 1]
         configurations = filter_sections(build_configurations(n_blocks, tail), args.only_section)
+        if SHARED_NAMES:
+            configurations = [(n, c) for n, c in configurations if c is None or n in SHARED_NAMES]
         todo = 0
         for name, configuration in configurations:
             if configuration is None:
@@ -426,6 +432,8 @@ def main() -> None:
     print(f"stage3_length={n_blocks}, tail indices={tail}")
 
     configurations = filter_sections(build_configurations(n_blocks, tail), args.only_section)
+    if SHARED_NAMES:
+        configurations = [(n, c) for n, c in configurations if c is None or n in SHARED_NAMES]
 
     if completed:
         print(f"Resuming: {len(completed)} configurations already in {csv_path}")

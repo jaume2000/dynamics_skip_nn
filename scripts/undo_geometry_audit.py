@@ -20,6 +20,7 @@ Nothing under outputs/pooled_dynamics or paper/ is written.
 from __future__ import annotations
 
 import argparse
+import os
 import json
 import math
 import sys
@@ -34,13 +35,20 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "paper" / "scripts"))
 
-OUT = ROOT / "outputs" / "undo_audit"
-POOLED_CACHE = ROOT / "outputs" / "pooled_dynamics"
+from utils.checkpoints import dominant_channels, g_star_untied, ignore_top_k, outputs_root, probe_root, rand_tag  # noqa: E402
+
+# IGNORE_TOP_K=2 (sensitivity) writes under <pair root>/top2/undo_audit.
+OUT = probe_root() / "undo_audit"
+POOLED_CACHE = outputs_root() / "pooled_dynamics"
 N_IMAGES = 500
 SAMPLE_SEED = 0
 BATCH = 8
 SURROGATE_SEEDS = (0, 1, 2)
-MASSIVE = {"convnext": 195, "convnext_shared": 236}
+# Dominant stage-3 channel, detected per checkpoint in integrate() (argmax of the
+# spatial max |x_T| over the first batch). Legacy values: untied 195, tied 236.
+MASSIVE: dict[str, int] = {}
+# UNDO_FORCE=shared_R1,shared_R100 re-integrates those runs even if cached.
+FORCE = {r for r in os.environ.get("UNDO_FORCE", "").split(",") if r}
 
 RUNS = {
     "shared_R1": dict(model="convnext_shared", depth=9, step=1.0),
@@ -49,8 +57,8 @@ RUNS = {
     "convnext_R100": dict(model="convnext", repeats=100, step=0.01),
     "rand_g1_R1": dict(model="random", gain=1.0, repeats=1, step=1.0),
     "rand_g1_R100": dict(model="random", gain=1.0, repeats=100, step=0.01),
-    "rand_g1.35_R1": dict(model="random", gain=1.35, repeats=1, step=1.0),
-    "rand_g1.35_R100": dict(model="random", gain=1.35, repeats=100, step=0.01),
+    f"{rand_tag()}_R1": dict(model="random", gain=g_star_untied(), repeats=1, step=1.0),
+    f"{rand_tag()}_R100": dict(model="random", gain=g_star_untied(), repeats=100, step=0.01),
 }
 TRAINED = ["shared_R1", "shared_R100", "convnext_R1", "convnext_R100"]
 RANDOM = [r for r in RUNS if r.startswith("rand")]
@@ -88,7 +96,7 @@ def build_run(spec: dict, device):
 def integrate(run: str, device) -> None:
     spec = RUNS[run]
     path = OUT / f"states_{run}.npy"
-    if path.is_file() and (OUT / f"micro_{run}.npz").is_file():
+    if path.is_file() and (OUT / f"micro_{run}.npz").is_file() and run not in FORCE:
         print(f"[{run}] cached")
         return
     ds, idx, labels = dataset_and_indices()
@@ -106,11 +114,16 @@ def integrate(run: str, device) -> None:
         x = enter(load(idx[:BATCH]))
         for f in fields:
             x = x + step * (f(x) - x)
-        massive = int(x.abs().amax(dim=(2, 3)).mean(dim=0).argmax())
-        assert massive == MASSIVE[spec["model"]], massive
+        score = x.abs().amax(dim=(2, 3)).mean(dim=0)
+        removed = dominant_channels(spec["model"]) or [int(c) for c in score.topk(ignore_top_k()).indices]
+        massive = removed[0]
+        print(f"[{run}] removed channels {removed} (massive {massive})")
+        MASSIVE[spec["model"]] = massive
     x = enter(load(idx[:1]))
     C, H, W = x.shape[1:]
-    keep = torch.tensor([c for c in range(C) if c != massive], device=device)
+    if massive is None:
+        removed = []
+    keep = torch.tensor([c for c in range(C) if c not in removed], device=device)
     states = np.lib.format.open_memmap(path, mode="w+", dtype=np.float32,
                                        shape=(len(idx), 10, keep.numel(), H, W))
     length = np.zeros(len(idx))
@@ -152,7 +165,8 @@ def integrate(run: str, device) -> None:
              massive_norm=massive_norm, indices=np.asarray(idx),
              labels=np.asarray([labels[i] for i in idx]),
              preds=np.concatenate(preds) if preds else np.zeros(0),
-             massive=-1 if massive is None else massive)
+             massive=-1 if massive is None else massive,
+             removed=np.asarray(removed if removed else [-1]))
     print(f"[{run}] saved {path}")
 
 
@@ -450,7 +464,7 @@ def b4(device) -> str:
     ds, idx, labels = dataset_and_indices()
     model = fme.load_interpoled_model("convnext_shared").to(device).eval()
     blk = model.deltifiedStage3[0]
-    m = MASSIVE["convnext_shared"]
+    m = int(np.atleast_1d(np.load(OUT / "micro_shared_R1.npz")["massive"])[0])
     head = lambda x: model.fc(model.globalPool(model.stage4(model.tail(x))))
     enter = lambda b: model.stage2(model.stage1(model.stem(b)))
     steps = (1, 2, 3, 9)

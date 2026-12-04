@@ -3,32 +3,56 @@
 % Convention for trained top-1: last.pth validation accuracy (fraction * 100, two decimals).
 
 % --- Accuracies (ImageNet-1k top-1, %) ---
-% outputs/convnextv1_imagenet/results/val_top1acc_history.csv last
-\newcommand{\accUntied}{80.96}
-% outputs/shared_convnextv1_imagenet/results/val_top1acc_history.csv last
-\newcommand{\accTied}{80.34}
+% Matched recipe for every model we train (App.~training): peak LR 1e-3, warmup 10,
+% cosine to 1e-7, batch 1024. Headline numbers are means over two runs per arm;
+% the probes use one checkpoint per arm (untied seed 0, original tied run).
+% outputs/convnextv1_matched_seed0/results/val_top1acc_history.csv last
+\newcommand{\accUntiedSZero}{81.91}
+% outputs/convnextv1_matched_seed1/results/val_top1acc_history.csv last
+\newcommand{\accUntiedSOne}{81.60}
+% mean of the two untied seeds
+\newcommand{\accUntied}{81.76}
+% outputs/shared_convnextv1_imagenet/results/val_top1acc_history.csv last (analysis ckpt)
+\newcommand{\accTiedSZero}{80.34}
+% outputs/shared_convnextv1_matched_seed1/results/val_top1acc_history.csv last
+\newcommand{\accTiedSOne}{80.38}
+% mean of the two tied runs
+\newcommand{\accTied}{80.36}
 % outputs/shared_convnextv1_allstages_imagenet/results/val_top1acc_history.csv last
 \newcommand{\accAllTied}{78.99}
 % outputs/shared_convnextv1_D27_imagenet/results/val_top1acc_history.csv last
 \newcommand{\accTiedDTwentySeven}{80.26}
-% gap = \accUntied - \accTied
-\newcommand{\accGapTied}{0.62}
+% gap = \accUntied - \accTied (means); range over the four untied/tied pairings
+\newcommand{\accGapTied}{1.40}
+\newcommand{\accGapTiedLow}{1.22}
+\newcommand{\accGapTiedHigh}{1.57}
+% \accUntied - \accAllTied
+\newcommand{\accGapAllTied}{2.77}
 % recovery of the gap by D=27: \accTiedDTwentySeven - \accTied (negative: none recovered)
-\newcommand{\accRecoveryDTwentySeven}{-0.08}
+\newcommand{\accRecoveryDTwentySeven}{-0.10}
+% earlier untied run at half the linearly scaled LR (5e-4, warmup 20):
+% outputs/convnextv1_imagenet; no longer used as the baseline.
+\newcommand{\accUntiedLegacy}{80.96}
 % parameters (M), from model count / paper Sec.~weight_tied
 \newcommand{\paramsUntied}{28.59}
 \newcommand{\paramsTied}{18.97}
 \newcommand{\paramsAllTied}{8.68}
-\newcommand{\paramsTiedFracFewer}{33}
+\newcommand{\paramsTiedFracFewer}{34}
 \newcommand{\paramsAllFracFewer}{70}
 
 % --- Refinement gaps (Tab.~r-ablation / App.~B) ---
-\newcommand{\odeUntied}{80.23}
+% Untied: seed-0 checkpoint, outputs/pair_s0/convnext_interpolation/results.csv (RK4 R=128).
+% Tied: original tied run, outputs/sharedConvnextAblation/results.csv.
+\newcommand{\odeUntied}{80.99}
 \newcommand{\odeTied}{80.12}
 \newcommand{\odeSwin}{80.32}
 \newcommand{\odeRFifty}{79.43}
 \newcommand{\odeROneOhOne}{81.05}
-\newcommand{\gapUntiedODE}{0.73}
+\newcommand{\gapUntiedODE}{0.92}
+% second runs (App.~seeds): untied outputs/pair_s1/convnext_interpolation (RK4 R=128 81.01),
+% tied outputs/pair_s1/sharedConvnextAblation (RK4 D=1024 79.99)
+\newcommand{\gapUntiedODESOne}{0.59}
+\newcommand{\gapTiedODESOne}{0.39}
 \newcommand{\gapTiedODE}{0.22}
 \newcommand{\gapSwinODE}{0.76}
 \newcommand{\gapRFiftyODE}{0.91}
@@ -39,63 +63,73 @@
 % Less than one point at R=128 (all untied families)
 \newcommand{\refineLossBound}{one}
 
-% --- Endpoint geometry (App.~C) ---
-\newcommand{\angleUntiedRefine}{21}
+% --- Endpoint geometry (App.~C): outputs/pair_s0/top2/logs/solver.log, N=32, two channels removed ---
+\newcommand{\angleUntiedRefine}{24}
 \newcommand{\angleTiedRefine}{11}
-\newcommand{\relDistUntied}{0.36}
+\newcommand{\relDistUntied}{0.41}
 \newcommand{\relDistTied}{0.20}
 
 % --- Bilinear weight blend cost (App.~F, Delta at R=128) ---
-\newcommand{\bilinearDropLow}{6.6}
+\newcommand{\bilinearDropLow}{7.7}
 \newcommand{\bilinearDropHigh}{23.3}
 
-% --- Transport coherence (outputs/transport_coherence/summary.csv, R=100 unless noted) ---
-\newcommand{\strUntied}{0.50}
-\newcommand{\strTied}{0.78}
-\newcommand{\strTiedNative}{0.72}
+% --- Transport coherence, two dominant channels removed (IGNORE_TOP_K=2):
+%     outputs/pair_s0/top2/transport_coherence/{summary,per_block}.csv; random g*=1.35 rows from
+%     outputs/transport_coherence (random stages do not depend on the checkpoint).
+%     alignLastUntied: largest per-block alignment (block 7; block 8: 0.57).
+\newcommand{\strUntied}{0.47}
+\newcommand{\strTied}{0.77}
+\newcommand{\strTiedNative}{0.70}
 \newcommand{\strRandom}{0.33}
-\newcommand{\cosUntied}{0.17}
+\newcommand{\cosUntied}{0.13}
 \newcommand{\cosTied}{0.92}
 \newcommand{\cosRandom}{0.00}
-\newcommand{\intraChordArcUntied}{0.985}
-\newcommand{\arcOverChordsPct}{1.5}
-\newcommand{\tFiftyUntied}{7.45}
-\newcommand{\tFiftyTied}{4.19}
+\newcommand{\intraChordArcUntied}{0.979}
+\newcommand{\arcOverChordsPct}{2.1}
+\newcommand{\tFiftyUntied}{7.34}
+\newcommand{\tFiftyTied}{4.15}
 \newcommand{\tFiftyRandom}{4.72}
-\newcommand{\alignFirstUntied}{0.15}
-\newcommand{\alignLastUntied}{0.69}
+\newcommand{\alignFirstUntied}{0.20}
+\newcommand{\alignLastUntied}{0.68}
 \newcommand{\EUntied}{0}
-\newcommand{\sMinUntied}{0.13}
+\newcommand{\sMinUntied}{-0.01}
 % Gram fidelity: |metric(R=1)-metric(R=100)| for untied straightness/cosine
 \newcommand{\gramFidelityTol}{0.01}
 
-% --- Kinematics (outputs/kinematics_summary; Tab.~kinematics) ---
-\newcommand{\turnLow}{75}
-\newcommand{\turnHigh}{86}
-\newcommand{\turnMean}{80}
-\newcommand{\signFlipBoundary}{44.6}
-\newcommand{\signFlipInsideUntied}{0.19}
+% --- Kinematics (outputs/pair_s0/top2/kinematics_summary; Tab.~kinematics; two channels removed) ---
+\newcommand{\turnLow}{77}
+\newcommand{\turnHigh}{87}
+\newcommand{\turnMean}{82}
+% sign flips: outputs/pair_s0/top2/pooled_dynamics/*_R100_n500.pt (two channels removed)
+\newcommand{\signFlipBoundary}{46.0}
+\newcommand{\signFlipInsideUntied}{0.21}
 \newcommand{\signFlipInsideTied}{0.12}
 \newcommand{\omegaDtTurnLow}{1.3}
 \newcommand{\omegaDtTurnHigh}{1.5}
 
-% --- Prefix decoding, native R=1 (outputs/prefix_s4_head_acc/results.csv) ---
+% --- Prefix decoding, native R=1 (outputs/pair_s0/prefix_s4_head_acc/results.csv) ---
 \newcommand{\prefixTiedThree}{72.2}
-\newcommand{\prefixUntiedThree}{33.2}
+\newcommand{\prefixUntiedThree}{32.5}
 \newcommand{\prefixTiedFive}{78.9}
-\newcommand{\prefixUntiedFive}{66.9}
-% Refined R=20 prefixes (outputs/prefix_s4_head_acc_*/results.csv)
+\newcommand{\prefixUntiedFive}{70.2}
+% Refined R=20 prefixes (outputs/pair_s0/prefix_s4_head_acc_*_R20/results.csv)
 \newcommand{\prefixTiedThreeR}{74.7}
-\newcommand{\prefixUntiedThreeR}{30.6}
+\newcommand{\prefixUntiedThreeR}{29.7}
 
 % --- Coarse Euler / block ops (App.~B Tab.~10, App.~E) ---
 \newcommand{\eulerTiedThree}{37.5}
-\newcommand{\untiedBlocksZeroFourEight}{60.6}
-% outputs/block_evals_figure/equispaced_results.csv
-\newcommand{\eqLFour}{73.01}
-\newcommand{\eqLSix}{78.25}
-\newcommand{\eqLEight}{80.53}
+\newcommand{\untiedBlocksZeroFourEight}{42.6}
+% outputs/pair_s0/block_evals_figure/equispaced_results.csv
+\newcommand{\eqLFour}{69.45}
+\newcommand{\eqLSix}{78.33}
+\newcommand{\eqLEight}{81.21}
 
 % --- Massive channel zeroing (App.~G) ---
 \newcommand{\massiveZeroCost}{12.5}
 \newcommand{\randomChannelCost}{0.3}
+% Second channel at the stage-3 exit, zero or mean, all five ConvNeXt models
+% (outputs/{,pair_s0/,pair_s1/}late_channel_ablation/results.csv): max |Delta top-1|
+\newcommand{\secondChannelCost}{0.1}
+% Main massive channel replaced by its per-position mean instead of zero: Delta top-1 range
+\newcommand{\massiveMeanCostLow}{1.0}
+\newcommand{\massiveMeanCostHigh}{1.5}

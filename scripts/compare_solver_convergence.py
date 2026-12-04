@@ -200,7 +200,10 @@ def main() -> None:
         enter, field9, indices, euler_step=1.0, method="RK4",
         batch_size=args.batch_size, dataset=dataset, device=device,
     )
-    ign_s = rank_ignore_channels(x_eu, x_eu, args.ignore_top_k)
+    from utils.checkpoints import dominant_channels
+
+    ranked = dominant_channels("convnext_shared")
+    ign_s = ranked[: args.ignore_top_k] if ranked else rank_ignore_channels(x_eu, x_eu, args.ignore_top_k)
     run_pair("shared Euler↔RK4", x_eu, x_rk, ign_s)
     run_pair("shared Euler↔R1", x_eu, x_r1, ign_s)
     run_pair("shared RK4↔R1", x_rk, x_r1, ign_s)
@@ -230,7 +233,8 @@ def main() -> None:
     x_r1 = integrate_r1(
         enter, r1_blocks, indices, batch_size=args.batch_size, dataset=dataset, device=device,
     )
-    ign_c = rank_ignore_channels(x100, x100, args.ignore_top_k)
+    ranked = dominant_channels("convnext")
+    ign_c = ranked[: args.ignore_top_k] if ranked else rank_ignore_channels(x100, x100, args.ignore_top_k)
     run_pair("convnext R100 Euler↔RK4", x100, x100_rk, ign_c)
     run_pair("convnext R100 Euler↔R1", x100, x_r1, ign_c)
     run_pair("convnext R100 RK4↔R1", x100_rk, x_r1, ign_c)

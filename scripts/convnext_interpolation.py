@@ -23,20 +23,16 @@ if str(_REPO_ROOT) not in sys.path:
 
 from models.backbones.interpoled_convnext import InterpoledConvNextV1
 from scripts.validate import validate
+from utils.checkpoints import outputs_root, tied_checkpoint, untied_checkpoint
 from utils.env import load_dotenv
 
 load_dotenv()
 
-CHECKPOINT = Path(
-    os.environ.get(
-        "CONVNEXT_CHECKPOINT",
-        str(_REPO_ROOT / "outputs" / "convnextv1_imagenet" / "weights" / "last.pth"),
-    )
-)
+CHECKPOINT = untied_checkpoint()  # PAIR / CONVNEXT_CHECKPOINT, see utils/checkpoints.py
 OUTPUT_PATH = Path(
     os.environ.get(
         "CONVNEXT_INTERP_OUT",
-        str(_REPO_ROOT / "outputs" / "convnext_interpolation"),
+        str(outputs_root() / "convnext_interpolation"),
     )
 )
 BATCH_SIZE = 128
@@ -157,6 +153,70 @@ EXPERIMENTS += [
 ]
 
 
+# CNX_SET=paper: only the cells the paper reports (Tab. r-ablation, App. B/E/F, the
+# horizon-collapse numbers of Sec. 3.2), cheapest first. Resumable: one row per
+# experiment is appended to results.csv as soon as it finishes.
+_PAPER_R = [1, 2, 4, 10, 32, 128]
+_BLOCK_OPS = (
+    [{"name": f"B{b}_ES9", "blocks": [b], "euler_step": 9} for b in range(9)]
+    + [{"name": f"B{b}_ES1", "blocks": [b], "euler_step": 1} for b in range(9)]
+    + [{"name": f"B{a}-{b}_ES4.5", "blocks": [a, b], "euler_step": 4.5}
+       for a, b in [(0, 8), (8, 0), (1, 7), (7, 1), (2, 6), (6, 2), (3, 5), (5, 3), (4, 4)]]
+    + [e for e in OLD_EXPERIMENTS if e["name"].startswith("B0-4-8") or e["name"].startswith("B0x")]
+)
+PAPER_EXPERIMENTS = (
+    _BLOCK_OPS
+    + [{"name": f"R{r}_ES{1 / r:g}_{m}_plain", "repeats": r, "euler_step": 1 / r, "method": m,
+        "weight_interpolation": "plain"} for m in ("RK1", "RK2", "RK4") for r in _PAPER_R if r <= 4]
+    + [{"name": f"R{r}_ES{1 / r:g}_RK1_bilinear", "repeats": r, "euler_step": 1 / r, "method": "RK1",
+        "weight_interpolation": "bilinear"} for r in (2, 4, 10)]
+    + [{"name": f"R{r}_ES1_RK1_plain", "repeats": r, "euler_step": 1, "method": "RK1",
+        "weight_interpolation": "plain"} for r in (3, 10)]
+    + [{"name": f"R{r}_ES{1 / r:g}_RK1_plain", "repeats": r, "euler_step": 1 / r, "method": "RK1",
+        "weight_interpolation": "plain"} for r in (10, 32)]
+    + [{"name": f"R{r}_ES{1 / r:g}_{m}_plain", "repeats": r, "euler_step": 1 / r, "method": m,
+        "weight_interpolation": "plain"} for m in ("RK2", "RK4") for r in (10, 32)]
+    + [{"name": "R128_ES0.0078125_RK1_plain", "repeats": 128, "euler_step": 1 / 128, "method": "RK1",
+        "weight_interpolation": "plain"},
+       {"name": "R128_ES0.0078125_RK1_bilinear", "repeats": 128, "euler_step": 1 / 128, "method": "RK1",
+        "weight_interpolation": "bilinear"},
+       {"name": "R100_ES1_RK1_plain", "repeats": 100, "euler_step": 1, "method": "RK1",
+        "weight_interpolation": "plain"},
+       {"name": "R128_ES0.0078125_RK2_plain", "repeats": 128, "euler_step": 1 / 128, "method": "RK2",
+        "weight_interpolation": "plain"},
+       {"name": "R128_ES0.0078125_RK4_plain", "repeats": 128, "euler_step": 1 / 128, "method": "RK4",
+        "weight_interpolation": "plain"}]
+)
+
+
+# CNX_SET=seed: refinement curves only (Euler and RK4, plain), for the second checkpoint
+# pair of the robustness appendix.
+SEED_EXPERIMENTS = [
+    {"name": f"R{r}_ES{1 / r:g}_{m}_plain", "repeats": r, "euler_step": 1 / r, "method": m,
+     "weight_interpolation": "plain"} for m in ("RK1", "RK4") for r in _PAPER_R
+]
+EXPERIMENT_SETS = {"paper": PAPER_EXPERIMENTS, "seed": SEED_EXPERIMENTS}
+_STAGES = {"RK1": 1, "RK2": 2, "RK4": 4}
+
+
+def experiment_cost(spec: dict) -> float:
+    """Relative GPU cost: stage-3 block evaluations plus ~0.7 for the rest of the net."""
+    n = len(spec["blocks"]) if "blocks" in spec else 9 * spec.get("repeats", 1)
+    return 0.7 + n * _STAGES[spec.get("method", "RK1")] / 9
+
+
+def shard(todo: list[dict], index: int, count: int) -> list[dict]:
+    """Greedy longest-first split so that every shard has about the same total cost."""
+    loads = [0.0] * count
+    mine = []
+    for spec in sorted(todo, key=experiment_cost, reverse=True):
+        k = min(range(count), key=loads.__getitem__)
+        loads[k] += experiment_cost(spec)
+        if k == index:
+            mine.append(spec)
+    return sorted(mine, key=experiment_cost)  # cheap first inside a shard
+
+
 def resolve_blocks(spec: dict, n_blocks: int) -> list[int]:
     if "blocks" in spec and "repeats" in spec:
         raise ValueError("Specify either blocks or repeats, not both")
@@ -218,6 +278,67 @@ def next_results_csv(output_path: Path) -> Path:
             return candidate
         n += 1
 
+
+def merge_shards() -> Path:
+    """Fold results_shard*.csv into results.csv (one row per experiment name)."""
+    csv_path = OUTPUT_PATH / "results.csv"
+    parts = [csv_path] + sorted(OUTPUT_PATH.glob("results_shard*.csv"))
+    frames = [pd.read_csv(p) for p in parts if p.is_file()]
+    if frames:
+        df = pd.concat(frames).drop_duplicates("name", keep="last")
+        df.to_csv(csv_path, index=False)
+        print(f"merged {len(df)} rows -> {csv_path}")
+    return csv_path
+
+
+def run_paper_set() -> None:
+    """Resumable CNX_SET=paper|seed sweep.
+
+    ``CNX_ONLY=name1,name2`` restricts it; ``CNX_SHARD=i/n`` runs the i-th of n
+    cost-balanced shards (one per GPU) and writes results_shard{i}.csv, folded into
+    results.csv by ``CNX_MERGE=1``.
+    """
+    OUTPUT_PATH.mkdir(parents=True, exist_ok=True)
+    if os.environ.get("CNX_MERGE") == "1":
+        merge_shards()
+        return
+    experiments = EXPERIMENT_SETS[os.environ.get("CNX_SET", "paper")]
+    done = set()
+    for p in [OUTPUT_PATH / "results.csv", *OUTPUT_PATH.glob("results_shard*.csv")]:
+        if p.is_file():
+            done |= set(pd.read_csv(p)["name"])
+    only = {n for n in os.environ.get("CNX_ONLY", "").split(",") if n}
+    todo = [e for e in experiments if e["name"] not in done and (not only or e["name"] in only)]
+    csv_path = OUTPUT_PATH / "results.csv"
+    spec_shard = os.environ.get("CNX_SHARD")
+    if spec_shard:
+        i, n = map(int, spec_shard.split("/"))
+        todo = shard(todo, i, n)
+        csv_path = OUTPUT_PATH / f"results_shard{i}.csv"
+    cost = sum(map(experiment_cost, todo))
+    print(f"checkpoint={CHECKPOINT}\nout={csv_path}\n{len(done)} done, {len(todo)} to run, "
+          f"cost {cost:.0f} (R=1 Euler = {experiment_cost({'repeats': 1}):.1f})")
+    model = load_interpoled_convnext(CHECKPOINT)
+    for spec in todo:
+        blocks, name = apply_experiment(model, spec)
+        history = validate(model=model, batch_size=BATCH_SIZE, output_path=OUTPUT_PATH / name)
+        row = {
+            "name": name,
+            "repeats": spec.get("repeats"),
+            "blocks": ",".join(map(str, blocks)),
+            "euler_step": spec["euler_step"],
+            "method": spec.get("method", "RK1"),
+            "weight_interpolation": spec.get("weight_interpolation", "plain"),
+            "top1acc": last_metric(history, "top1acc"),
+            "loss": last_metric(history, "loss"),
+        }
+        pd.DataFrame([row]).to_csv(csv_path, mode="a", header=not csv_path.is_file(), index=False)
+        print(f"[done] {name}: top1={row['top1acc']:.5f}", flush=True)
+
+
+if __name__ == "__main__" and os.environ.get("CNX_SET") in EXPERIMENT_SETS:
+    run_paper_set()
+    sys.exit(0)
 
 if __name__ == "__main__":
     results2 = OUTPUT_PATH / "results2.csv"

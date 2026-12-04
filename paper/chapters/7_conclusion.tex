@@ -8,7 +8,7 @@ faithful to the native Gram geometry.
 A trained stage is a switched composition of one ODE per block, not one ODE with
 weights smooth in depth.
 In ConvNeXt-T the nine blocks write nearly orthogonal, positively correlated
-directions that no later block reverses, with straightness $\strUntied$ and turns of
+directions that later blocks essentially never reverse, with straightness $\strUntied$ and turns of
 about $\turnMean^\circ$ at every boundary.
 Weight tying turns the same stage into one autonomous, anytime flow that a frozen
 decoder reads much earlier, at a cost of $\accGapTied$ points that extra depth does
@@ -16,7 +16,14 @@ not buy.
 The open design question is how to keep most of that autonomy while allowing a
 controlled dependence on depth.
 
-\section*{Impact Statement}
-This paper presents work whose goal is to advance the field of Machine Learning.
-There are many potential societal consequences of our work, none which we feel must
-be specifically highlighted here.
+\paragraph{Future work.}
+This study is focused on vision, and its transport analysis on stage~3.
+Refined at a fixed horizon, every network we tested converges to a continuous limit, and,
+more to the point, that limit does not collapse accuracy.
+Whether both properties hold in the other stages, and in transformer language models
+and large language models, remains to be tested.
+There, the same probe and transport statistics would follow how token representations
+evolve from layer to layer.
+Looped transformers~\citep{dehghani2019universal,giannou2023looped}, which apply one
+block repeatedly as our weight-tied stage does, are the closest analogue and the
+natural first test.

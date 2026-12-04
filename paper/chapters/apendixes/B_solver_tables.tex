@@ -8,27 +8,27 @@ Midpoint (RK2) and RK4 on each pretrained model.
 \Cref{tab:app-shared-t9} gives the same solvers for the weight-tied ConvNeXt-T at
 fixed horizon $T{=}9$ ($9R$ applications of the shared block).
 In every case the three integrators converge to the same continuous limit once the
-step is fine enough; at $R{=}1$, RK4 already sits on that limit on every model, and
-Midpoint does on ConvNeXt but not on the ResNets.
+step is fine enough; at $R{=}1$, RK4 already sits within $0.1$ points of that limit on
+every model, and Midpoint does on ConvNeXt but not on the ResNets.
 The ConvNeXt-T column is the evaluation of the final checkpoint; repeated evaluations
 of the same checkpoint differ by up to two images ($0.004$ points) because of
 nondeterministic GPU kernels.
 
 \begin{table}[t]
     \centering
-    \caption{ConvNeXt-T, piecewise-constant schedule, top-1 (\%).}
+    \caption{ConvNeXt-T (first run), piecewise-constant schedule, top-1 (\%).}
     \label{tab:app-cnx}
     \setlength{\tabcolsep}{4pt}
     \begin{tabular}{lrrr}
         \toprule
         $R$ & Euler & Mid & RK4 \\
         \midrule
-        1   & 80.96 & 80.23 & 80.23 \\
-        2   & 80.78 & 80.23 & 80.23 \\
-        4   & 80.52 & 80.23 & 80.23 \\
-        10  & 80.36 & 80.23 & 80.23 \\
-        32  & 80.29 & 80.23 & 80.23 \\
-        128 & 80.24 & 80.23 & 80.23 \\
+        1   & 81.91 & 80.92 & 80.91 \\
+        2   & 81.69 & 80.97 & 80.99 \\
+        4   & 81.39 & 80.98 & 80.99 \\
+        10  & 81.14 & 80.98 & 80.99 \\
+        32  & 81.03 & 80.99 & 80.99 \\
+        128 & 81.00 & 80.99 & 80.99 \\
         \bottomrule
     \end{tabular}
 \end{table}
@@ -124,7 +124,7 @@ nondeterministic GPU kernels.
 Those coarse steps evidence the trained horizon; they are not a general compute
 advantage of the tied stage.
 With three Euler steps of size $3$ the tied model reaches only $37.5\%$, below the
-$60.6\%$ of the untied blocks $0,4,8$ with the same $\Delta t{=}3$
+$\untiedBlocksZeroFourEight\%$ of the untied blocks $0,4,8$ with the same $\Delta t{=}3$
 (\cref{app:block-ops}), so saving evaluations by enlarging $\Delta t$ at fixed $T$
 favours neither model in a simple way.
 Euler is not monotone in the number of steps: one step of $\Delta t{=}9$ keeps

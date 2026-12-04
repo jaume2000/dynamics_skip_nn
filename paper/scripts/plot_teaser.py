@@ -7,6 +7,7 @@ Usage (from repo root):
 
 from __future__ import annotations
 
+import sys
 from pathlib import Path
 
 import matplotlib.pyplot as plt
@@ -14,22 +15,27 @@ import pandas as pd
 from matplotlib.lines import Line2D
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
+from utils.checkpoints import ignore_top_k, outputs_root  # noqa: E402
+
+DATA = outputs_root()  # PAIR=s0|s1|legacy, see utils/checkpoints.py
+IGN = f"_ignore{ignore_top_k()}"  # right panel: dominant channels removed (paper: 2)
 OUT = ROOT / "paper" / "figures" / "teaser.pdf"
 
 REFINE_SOURCES = {
-    "ConvNeXt": ROOT / "outputs/convnext_interpolation/results.csv",
+    "ConvNeXt": DATA / "convnext_interpolation/results.csv",
     "ResNet-50": ROOT / "outputs/resnet_interpolation/results.csv",
     "ResNet-101": ROOT / "outputs/resnet101_interpolation/results.csv",
     "Swin": ROOT / "outputs/swin_interpolation/results.csv",
 }
-SHARED_CSV = ROOT / "outputs/sharedConvnextAblation/results.csv"
+SHARED_CSV = DATA / "sharedConvnextAblation/results.csv"
 SHARED_BASELINE_DEPTH = 9.0  # R=1 ↔ D=9, so N = D / 9
 
 # Residual-field norms: N500 means + variance bands (same style as feature_map_explorer).
-NORM_REFINED = ROOT / "outputs/featureMaps_interpoled/convnext_R100_ES0.01_N500/table_norms.csv"
-NORM_UNIT = ROOT / "outputs/featureMaps_interpoled/convnext_R1_ES1_N500/table_norms.csv"
-NORM_SHARED_REFINED = ROOT / "outputs/featureMaps/convnext_shared_D900_ES0.01_N500/table_norms.csv"
-NORM_SHARED_UNIT = ROOT / "outputs/featureMaps/convnext_shared_D9_ES1_N500/table_norms.csv"
+NORM_REFINED = DATA / f"featureMaps_interpoled/convnext_R100_ES0.01_N500{IGN}/table_norms.csv"
+NORM_UNIT = DATA / f"featureMaps_interpoled/convnext_R1_ES1_N500{IGN}/table_norms.csv"
+NORM_SHARED_REFINED = DATA / f"featureMaps/convnext_shared_D900_ES0.01_N500{IGN}/table_norms.csv"
+NORM_SHARED_UNIT = DATA / f"featureMaps/convnext_shared_D9_ES1_N500{IGN}/table_norms.csv"
 
 COLORS = {
     "ConvNeXt": "#1f77b4",
@@ -54,6 +60,8 @@ MS_NORM_UNIT = 3.0
 
 def _load_refine(csv_path: Path, method: str) -> pd.DataFrame:
     df = pd.read_csv(csv_path)
+    if "weight_interpolation" in df.columns:
+        df = df[df["weight_interpolation"] == "plain"]
     m = df[df["method"] == method].copy()
     refine = m[(m["euler_step"] * m["repeats"] - 1.0).abs() < 1e-6].copy()
     refine["R"] = refine["repeats"].astype(float)

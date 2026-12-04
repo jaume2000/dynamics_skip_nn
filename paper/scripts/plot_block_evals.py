@@ -23,10 +23,13 @@ import torch
 
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO))
+from utils.checkpoints import outputs_root  # noqa: E402
+
+OUT = outputs_root()  # PAIR=s0|s1|legacy, see utils/checkpoints.py
 
 OUT_FIG = REPO / "paper" / "figures" / "block_evals_acc.pdf"
-OUT_CSV = REPO / "outputs" / "block_evals_figure" / "points.csv"
-EQ_CSV = REPO / "outputs" / "block_evals_figure" / "equispaced_results.csv"
+OUT_CSV = OUT / "block_evals_figure" / "points.csv"
+EQ_CSV = OUT / "block_evals_figure" / "equispaced_results.csv"
 
 # Paper colours
 TIED = "#7B2D8E"
@@ -35,7 +38,7 @@ RANDOM = "#6B6B6B"
 
 
 def native_prefixes() -> pd.DataFrame:
-    df = pd.read_csv(REPO / "outputs" / "prefix_s4_head_acc" / "results.csv")
+    df = pd.read_csv(OUT / "prefix_s4_head_acc" / "results.csv")
     rows = []
     for _, r in df.iterrows():
         model = "tied" if str(r["model"]).startswith("shared") else "untied"
@@ -52,7 +55,7 @@ def native_prefixes() -> pd.DataFrame:
 
 def tied_coarse_euler() -> pd.DataFrame:
     """Table 10 / sharedConvnextAblation: Euler at T=9 with 1..9 steps."""
-    df = pd.read_csv(REPO / "outputs" / "sharedConvnextAblation" / "results.csv")
+    df = pd.read_csv(OUT / "sharedConvnextAblation" / "results.csv")
     sub = df[(df["T"] == 9.0) & (df["method"] == "RK1") & (df["depth"] <= 9)].copy()
     sub = sub.sort_values("depth")
     rows = []
@@ -69,14 +72,27 @@ def tied_coarse_euler() -> pd.DataFrame:
 
 
 def app_e_best_subseq() -> pd.DataFrame:
-    """Hand-curated best / notable App E configs at T≈9, plus full stage."""
-    # (evals, top1%, label) — evals = number of block applications (Euler)
+    """Best / notable App E configs at T=9, read from convnext_interpolation results.
+
+    Best single block (one step of 9) and best two-block pair (steps of 4.5) are picked
+    from what was measured on the current checkpoint, not fixed by hand.
+    """
+    csv = OUT / "convnext_interpolation" / "results.csv"
+    if not csv.is_file():
+        print(f"skip best subsequences: {csv} not found (run jobs/run_cnx_sweep.sh)")
+        return pd.DataFrame(columns=["series", "evals", "top1", "label"])
+    df = pd.read_csv(csv).set_index("name")
+    acc = lambda n: 100.0 * float(df.loc[n, "top1acc"])
+    singles = [n for n in df.index if n.startswith("B") and n.endswith("_ES9") and "-" not in n]
+    pairs = [n for n in df.index if n.endswith("_ES4.5") and n.count("-") == 1]
+    b1 = max(singles, key=acc)
+    b2 = max(pairs, key=acc)
     points = [
-        (1, 39.67, "best single B5 Δt=9"),
-        (2, 57.57, "B3,5 Δt=4.5"),
-        (3, 60.62, "B0,4,8 Δt=3"),
-        (9, 74.69, "every other twice Δt=1"),
-        (9, 80.96, "native nine"),
+        (1, acc(b1), f"best single {b1}"),
+        (2, acc(b2), f"best pair {b2}"),
+        (3, acc("B0-4-8_ES3"), "B0,4,8 Δt=3"),
+        (9, acc("B0x2-2x2-4x2-6x2-8_ES1"), "every other twice Δt=1"),
+        (9, acc("R1_ES1_RK1_plain"), "native nine"),
     ]
     return pd.DataFrame(
         [
@@ -140,7 +156,9 @@ def run_missing_equispaced() -> pd.DataFrame:
 
     existing = load_or_empty_equispaced()
     done = set(existing["label"].tolist()) if len(existing) else set()
-    ckpt = REPO / "outputs" / "convnextv1_imagenet" / "weights" / "last.pth"
+    from utils.checkpoints import untied_checkpoint
+
+    ckpt = untied_checkpoint()
     model = load_interpoled_convnext(ckpt)
     model.eval()
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
@@ -156,7 +174,7 @@ def run_missing_equispaced() -> pd.DataFrame:
             print(f"skip {label}")
             continue
         blocks, name = apply_experiment(model, spec)
-        hist = validate(model, batch_size=2, num_workers=2)
+        hist = validate(model, batch_size=128)
         top1 = 100.0 * last_metric(hist, "top1acc")
         row = {
             "series": "untied_equispaced",
@@ -247,7 +265,15 @@ def main() -> None:
         action="store_true",
         help="Evaluate missing equispaced untied subsets on GPU",
     )
+    ap.add_argument(
+        "--eval-only",
+        action="store_true",
+        help="Only evaluate missing equispaced subsets (no figure; for cluster jobs)",
+    )
     args = ap.parse_args()
+    if args.eval_only:
+        run_missing_equispaced()
+        return
 
     frames = [native_prefixes(), tied_coarse_euler(), app_e_best_subseq()]
     if args.run_missing:

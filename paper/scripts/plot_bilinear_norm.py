@@ -10,15 +10,20 @@ Usage (from repo root):
 
 from __future__ import annotations
 
+import sys
 from pathlib import Path
 
 import matplotlib.pyplot as plt
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
+from utils.checkpoints import outputs_root  # noqa: E402
+
+DATA = outputs_root()  # PAIR=s0|s1|legacy, see utils/checkpoints.py
 OUT = ROOT / "paper" / "figures" / "bilinear_norm.pdf"
-PLAIN = ROOT / "outputs/featureMaps_interpoled/convnext_R100_ES0.01_N500/table_norms.csv"
-BILINEAR = ROOT / "outputs/featureMaps_interpoled/convnext_R100_ES0.01_bilinear_N500/table_norms.csv"
+PLAIN = DATA / "featureMaps_interpoled/convnext_R100_ES0.01_N500/table_norms.csv"
+BILINEAR = DATA / "featureMaps_interpoled/convnext_R100_ES0.01_bilinear_N500/table_norms.csv"
 COLOR_PLAIN = "#1f77b4"
 COLOR_BILINEAR = "#ff7f0e"
 

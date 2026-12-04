@@ -37,7 +37,7 @@ Because $\rho$ grows with $g$ at a different rate in each architecture (about $g
 ResNet, whose bottleneck has three unnormalised convolutions), we compare trained and random networks at
 matched~$\rho$: for each architecture we add one gain $g^\star$ chosen so that $\rho$
 matches the trained network.
-Trained ConvNeXt rows zero the massive channel (\cref{sec:massive_activations});
+Trained ConvNeXt rows zero the two dominant channels (\cref{sec:massive_activations});
 ResNet and Swin have no channel of comparable dominance at stage~3 (zeroing the largest
 one changes every entry by less than $0.6^\circ$), so all rows except those use all
 channels.
@@ -47,6 +47,7 @@ channels.
     \caption{Angle between $x_T$ and the RK4 $R{=}100$ reference ($T{=}n$, mean over
     $N{=}32$). $g$: Xavier gain of the stage-3 blocks; $\rho$: mean relative step
     \eqref{eq:step-ratio}; $^\star$: gain matched to the trained $\rho$.
+    Trained ConvNeXt rows: first runs, two dominant channels removed.
     Rows sorted by $\rho$.}
     \label{tab:app-random-init}
     \small
@@ -60,14 +61,14 @@ channels.
         \multicolumn{6}{l}{\emph{ConvNeXt-T (nine blocks)}} \\
         $g{=}0.5$  & 0.13 & $1.5^\circ$  & $0.15^\circ$ & $0.02^\circ$ & $0.00^\circ$ \\
         $g{=}1$    & 0.41 & $15.8^\circ$ & $1.6^\circ$  & $0.16^\circ$ & $0.07^\circ$ \\
-        \textbf{Trained} & \textbf{0.54} & $\mathbf{21.1^\circ}$ & $\mathbf{2.4^\circ}$ & $\mathbf{0.25^\circ}$ & $\mathbf{0.53^\circ}$ \\
+        \textbf{Trained} & \textbf{0.54} & $\mathbf{24.4^\circ}$ & $\mathbf{3.3^\circ}$ & $\mathbf{0.33^\circ}$ & $\mathbf{4.8^\circ}$ \\
         $g^\star{=}1.35$ & 0.56 & $30.2^\circ$ & $3.4^\circ$ & $0.34^\circ$ & $0.92^\circ$ \\
         $g{=}2$    & 0.77 & $47.0^\circ$ & $6.7^\circ$  & $0.69^\circ$ & $8.4^\circ$ \\
         \midrule
         \multicolumn{6}{l}{\emph{Weight-tied ConvNeXt-T (one block)}} \\
         $g{=}0.5$  & 0.12 & $2.7^\circ$  & $0.27^\circ$ & $0.03^\circ$ & $0.00^\circ$ \\
         $g^\star{=}1$ & 0.30 & $11.9^\circ$ & $1.3^\circ$ & $0.13^\circ$ & $0.05^\circ$ \\
-        \textbf{Trained} & \textbf{0.31} & $\mathbf{10.9^\circ}$ & $\mathbf{1.0^\circ}$ & $\mathbf{0.10^\circ}$ & $\mathbf{0.16^\circ}$ \\
+        \textbf{Trained} & \textbf{0.31} & $\mathbf{11.3^\circ}$ & $\mathbf{1.0^\circ}$ & $\mathbf{0.10^\circ}$ & $\mathbf{0.17^\circ}$ \\
         $g{=}2$    & 0.63 & $27.1^\circ$ & $4.3^\circ$  & $0.46^\circ$ & $5.9^\circ$ \\
         \midrule
         \multicolumn{6}{l}{\emph{ResNet-50 ($n{=}5$)}} \\
@@ -116,14 +117,16 @@ residual parameterisation, not something learned.
 architecture-dependent direction.}
 Within each architecture the distance from the single-step path ($R{=}1$) to the limit
 grows monotonically with $\rho$, and with $\rho\approx0.3$--$0.9$ every trained network
-lies $10$--$21^\circ$ away: one Euler step of size~$1$ is far from tracking the flow.
+lies $11$--$24^\circ$ away: one Euler step of size~$1$ is far from tracking the flow.
 At matched $\rho$, however, the trained and random networks differ, and not in a
 consistent direction.
 Trained Swin-T and ConvNeXt-T are \emph{closer} to their limit than a random field of the
-same strength ($19.5^\circ$ vs.\ $47.6^\circ$ and $21.1^\circ$ vs.\ $30.2^\circ$), the
-weight-tied model is level with it ($10.9^\circ$ vs.\ $11.9^\circ$), and both ResNets are
+same strength ($19.5^\circ$ vs.\ $47.6^\circ$ and $24.4^\circ$ vs.\ $30.2^\circ$), the
+weight-tied model is level with it ($11.3^\circ$ vs.\ $11.9^\circ$), and both ResNets are
 \emph{farther} ($17.0^\circ$ vs.\ $12.0^\circ$ and $15.3^\circ$ vs.\ $8.9^\circ$).
-RK4 at $\Delta t{=}1$ follows the same split.
+RK4 at $\Delta t{=}1$ splits differently: only Swin-T is closer to its limit than the
+matched random field ($2.7^\circ$ vs.\ $6.6^\circ$), while ConvNeXt-T ($4.8^\circ$ vs.\
+$0.9^\circ$), the tied stage and both ResNets are farther.
 Training thus changes how well a single step approximates the flow, but there is no
 universal tendency for single-use blocks to be better (or worse) one-step solvers than
 random ones.

@@ -13,6 +13,7 @@ Usage (from repo root):
 
 from __future__ import annotations
 
+import sys
 from pathlib import Path
 
 import matplotlib.pyplot as plt
@@ -21,16 +22,21 @@ import pandas as pd
 from matplotlib.lines import Line2D
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
+from utils.checkpoints import ignore_top_k, outputs_root  # noqa: E402
+
+DATA = outputs_root()
+IGN = f"_ignore{ignore_top_k()}"  # channels removed: IGNORE_TOP_K (paper protocol: 2)
 OUT = ROOT / "paper" / "figures" / "kinematics_compare.pdf"
 
 RUNS = {
     "shared": {
-        "dir": ROOT / "outputs/featureMaps/convnext_shared_D900_ES0.01_N500_ignore1",
+        "dir": DATA / f"featureMaps/convnext_shared_D900_ES0.01_N500{IGN}",
         "title": "Weight-tied",
         "color": "#9467bd",
     },
     "untied": {
-        "dir": ROOT / "outputs/featureMaps_interpoled/convnext_R100_ES0.01_N500_ignore1",
+        "dir": DATA / f"featureMaps_interpoled/convnext_R100_ES0.01_N500{IGN}",
         "title": "ConvNeXt-T (untied)",
         "color": "#1f77b4",
     },

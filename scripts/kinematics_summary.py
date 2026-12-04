@@ -10,17 +10,23 @@ model are kept only for the heading jump at block boundaries.
 from __future__ import annotations
 
 import math
+import sys
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from utils.checkpoints import ignore_top_k, outputs_root, probe_root  # noqa: E402
+
+_OUT = outputs_root()
+_IGN = f"_ignore{ignore_top_k()}"
 RUNS = {
-    "tied": ROOT / "outputs/featureMaps/convnext_shared_D900_ES0.01_N500_ignore1",
-    "untied": ROOT / "outputs/featureMaps_interpoled/convnext_R100_ES0.01_N500_ignore1",
+    "tied": _OUT / f"featureMaps/convnext_shared_D900_ES0.01_N500{_IGN}",
+    "untied": _OUT / f"featureMaps_interpoled/convnext_R100_ES0.01_N500{_IGN}",
 }
-OUT = ROOT / "outputs" / "kinematics_summary"
+OUT = probe_root() / "kinematics_summary"
 DT = 0.01
 
 

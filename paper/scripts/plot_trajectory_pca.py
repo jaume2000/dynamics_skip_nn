@@ -36,7 +36,10 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
 FIG = ROOT / "paper" / "figures"
-CACHE_DIR = ROOT / "outputs" / "trajectory_pca"
+from utils.checkpoints import dominant_channels, ignore_top_k, probe_root  # noqa: E402
+
+# IGNORE_TOP_K dominant channels are dropped (paper protocol: 2); caches under probe_root().
+CACHE_DIR = probe_root() / "trajectory_pca"
 CLASSES = {
     1: "goldfish",
     207: "golden retriever",
@@ -121,8 +124,11 @@ def integrate(model_key: str, *, depth: int, repeats: int, step: float, device) 
         return torch.stack([dataset[int(i)][0] for i in idx]).to(device)
 
     x_end = run(enter(load(indices[:BATCH])))
-    massive = int(x_end.abs().amax(dim=(2, 3)).mean(dim=0).argmax())
-    print(f"massive channel: {massive}")
+    removed = dominant_channels(model_key) or [
+        int(c) for c in x_end.abs().amax(dim=(2, 3)).mean(dim=0).topk(ignore_top_k()).indices
+    ]
+    massive = removed[0]
+    print(f"removed channels: {removed} (massive {massive})")
 
     gen = torch.Generator(device="cpu").manual_seed(SEED)
     proj = None
@@ -130,7 +136,7 @@ def integrate(model_key: str, *, depth: int, repeats: int, step: float, device) 
     for start in range(0, len(indices), BATCH):
         idx = indices[start : start + BATCH]
         x = enter(load(idx))
-        keep = torch.tensor([c for c in range(x.shape[1]) if c != massive], device=device)
+        keep = torch.tensor([c for c in range(x.shape[1]) if c not in removed], device=device)
         if proj is None:
             n_feat = keep.numel() * x.shape[2] * x.shape[3]
             proj = (torch.randn(n_feat, PROJ_DIM, generator=gen) / PROJ_DIM**0.5).to(device)

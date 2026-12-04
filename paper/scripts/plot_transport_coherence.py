@@ -14,6 +14,7 @@ Usage (from repo root):
 
 from __future__ import annotations
 
+import sys
 from pathlib import Path
 
 import matplotlib.pyplot as plt
@@ -21,11 +22,15 @@ import numpy as np
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[2]
-SRC = ROOT / "outputs" / "transport_coherence"
+sys.path.insert(0, str(ROOT))
+from utils.checkpoints import g_star_untied, outputs_root, probe_root, rand_tag  # noqa: E402
+
+OUT = outputs_root()  # PAIR=s0|s1|legacy, see utils/checkpoints.py
+SRC = probe_root() / "transport_coherence"
 FIG = ROOT / "paper" / "figures"
 
 RUNS = [
-    ("rand_g1.35_R100", "random untied ($g^\\star$)", "random untied g*=1.35 R=100", "0.45"),
+    (f"{rand_tag()}_R100", "random untied ($g^\\star$)", f"random untied g*={g_star_untied():g} R=100", "0.45"),
     ("convnext_R100", "ConvNeXt-T (untied)", "untied R=100", "#1f77b4"),
     ("shared_R100", "Weight-tied", "tied R=100", "#9467bd"),
 ]

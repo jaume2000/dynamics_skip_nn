@@ -1,0 +1,137 @@
+\section{Second runs, dominant channels and a late channel}
+\label{app:seeds}
+
+The main text analyses one checkpoint per model, the first untied run and the first tied
+run, with the two dominant stage-3 channels removed from every geometric statistic
+(\cref{sec:massive_activations}).
+This appendix repeats the measurements on the second runs (\cref{app:training}),
+compares removing one or two channels, and describes the channel that motivates the
+second removal.
+
+\paragraph{Second runs.}
+\Cref{tab:app-seeds} lists the headline statistics of both runs of each model.
+The second runs reproduce every qualitative reading of the main text: the untied stage
+writes nearly orthogonal, positively correlated increments (consecutive cosine $0.13$
+and $0.16$) that later blocks essentially never reverse ($E{<}0.001$), sits between
+the random and the tied straightness, crosses half of its displacement late
+($t_{50}{\approx}7.3$--$7.4$ against $4.2$), turns by about $80^\circ$ at every block
+boundary and is read by the frozen decoder much later than the tied stage.
+The refinement curves (\cref{fig:app-seed-refinement}) have the same shape in both
+runs, but the size of the gap to the ODE limit varies between runs ($0.92$ and $0.59$
+points untied, $0.22$ and $0.39$ tied); in both pairs the untied stage loses more.
+
+\begin{table}[t]
+    \centering
+    \caption{Both runs of each model (two dominant channels removed; $500$ images).
+    Gap: $R{=}1$ to the ODE limit (full validation).
+    Min.\ $s_k$ and align at $R{=}100$; prefixes: native frozen-decoder top-1 at
+    $t{=}3$ and $t{=}5$ (full validation).}
+    \label{tab:app-seeds}
+    \small
+    \setlength{\tabcolsep}{3pt}
+    \resizebox{\linewidth}{!}{%
+    \begin{tabular}{lrrrr}
+        \toprule
+        & \multicolumn{2}{c}{Untied} & \multicolumn{2}{c}{Tied} \\
+        \cmidrule(lr){2-3}\cmidrule(lr){4-5}
+        & run 1 & run 2 & run 1 & run 2 \\
+        \midrule
+        top-1                     & 81.91 & 81.60 & 80.34 & 80.38 \\
+        gap to ODE limit          & $-0.92$ & $-0.59$ & $-0.22$ & $-0.39$ \\
+        Str.\ $R{=}1$             & 0.471 & 0.478 & 0.705 & 0.701 \\
+        Str.\ $R{=}100$           & 0.463 & 0.481 & 0.768 & 0.767 \\
+        $\cos_{k,k+1}$, $R{=}1$   & 0.133 & 0.164 & 0.761 & 0.753 \\
+        $E$, $R{=}1$              & 0.000 & 0.000 & 0.000 & 0.000 \\
+        min.\ $s_k$               & 0.01 & $-0.14$ & 0.84 & 0.84 \\
+        align                     & 0.377 & 0.382 & 0.747 & 0.752 \\
+        $t_{50}$                  & 7.34 & 7.39 & 4.15 & 4.24 \\
+        boundary turn ($^\circ$)  & 82 & 80 & -- & -- \\
+        prefix $t{=}3$ / $t{=}5$  & 32.5 / 70.2 & 35.1 / 70.7 & 72.2 / 78.9 & 72.5 / 79.0 \\
+        \bottomrule
+    \end{tabular}%
+    }
+\end{table}
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\linewidth]{figures/seed_refinement.pdf}
+    \caption{Change of top-1 from the native network under Euler refinement at fixed
+    horizon, both runs of each model (full validation).
+    Weight-tied: $9R$ applications of the shared block.}
+    \label{fig:app-seed-refinement}
+\end{figure}
+
+\paragraph{One or two removed channels.}
+\Cref{tab:app-topk} compares removing only the massive channel ($k{=}1$) with removing
+the two largest channels ($k{=}2$, the main-text protocol).
+On the earlier untied run, the second untied run and both tied runs, the two choices
+agree to within about $0.01$ in straightness and cosine.
+Only the first untied run changes: with $k{=}1$ its straightness drops from $0.517$ at
+$R{=}1$ to $0.480$ at $R{=}100$, the within-block factor falls to $C/L{=}0.954$, a few
+image and block pairs show reversal ($1.2\%$ with $s_k{<}0$, $\min s_k{=}{-0.85}$,
+$E{=}0.002$) and $t_{50}$ moves to $8.05$; with $k{=}2$ it behaves like the other
+untied runs.
+The same channel inflates the native-to-limit distance of the stage-3 endpoint
+($38^\circ$ with $k{=}1$, $24^\circ$ with $k{=}2$, $N{=}32$) and the mean relative step
+($\rho{=}0.62$ against $0.54$), which is why the matched random gain is $g^\ast{=}1.35$
+for every model under the main-text protocol.
+
+\begin{table}[t]
+    \centering
+    \caption{Transport statistics with the massive channel removed ($k{=}1$) or the two
+    largest channels removed ($k{=}2$). Str.: $R{=}1$ / $R{=}100$; $\cos_{k,k+1}$ and $E$
+    at $R{=}1$; $t_{50}$ at $R{=}100$.}
+    \label{tab:app-topk}
+    \small
+    \setlength{\tabcolsep}{2.4pt}
+    \resizebox{\linewidth}{!}{%
+    \begin{tabular}{lcrrrr}
+        \toprule
+        Model & $k$ & Str. & $\cos_{k,k+1}$ & $E$ & $t_{50}$ \\
+        \midrule
+        Untied, $5{\times}10^{-4}$ & 1 & 0.501 / 0.502 & 0.165 & 0.000 & 7.45 \\
+                                   & 2 & 0.499 / 0.500 & 0.162 & 0.000 & 7.47 \\
+        Untied, run 1              & 1 & 0.517 / 0.480 & 0.122 & 0.002 & 8.05 \\
+                                   & 2 & 0.471 / 0.463 & 0.133 & 0.000 & 7.34 \\
+        Untied, run 2              & 1 & 0.487 / 0.485 & 0.159 & 0.000 & 7.71 \\
+                                   & 2 & 0.478 / 0.481 & 0.164 & 0.000 & 7.39 \\
+        Tied, run 1                & 1 & 0.718 / 0.779 & 0.768 & 0.000 & 4.19 \\
+                                   & 2 & 0.705 / 0.768 & 0.761 & 0.000 & 4.15 \\
+        Tied, run 2                & 1 & 0.710 / 0.773 & 0.758 & 0.000 & 4.24 \\
+                                   & 2 & 0.701 / 0.767 & 0.753 & 0.000 & 4.24 \\
+        \bottomrule
+    \end{tabular}%
+    }
+\end{table}
+
+\paragraph{A channel written by the last block.}
+In the first untied run the second-largest stage-3 channel, channel~$11$, is at noise
+level until $t{=}8$ ($3$ times the median channel norm of the image-averaged state) and
+reaches $47$ times the median at $t{=}9$: the last block writes it from zero, entering
+with a large velocity that it brakes as the value grows (\cref{fig:app-late-channel}).
+Per image it is larger still: with the massive channel removed it holds $47\%$ of
+$\|x_T\|^2$ and $77\%$ of the energy of the last block's increment, and $53\%$ of the
+stage-3 exit energy.
+Yet the network does not use it: replacing it by zero or by its mean at the stage-3 exit
+changes top-1 by $0.03$ and $0.06$ points, as a random channel does
+(\cref{tab:app-exit-ablation}).
+No other model shows such a channel.
+In the tied runs and in the earlier untied run the second channel grows gradually or
+in steps and keeps its size over the last block, and in the second untied run it is
+already at $40$ times the median at $t{=}8$.
+A large, input-dependent direction that the decoder ignores would dominate any
+Euclidean statistic of the state without saying anything about the computation, which is
+why the main-text protocol removes the two largest channels in every model.
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=\textwidth]{figures/late_channel_phase.pdf}
+    \caption{Phase portraits of the stage-3 channels without the massive one ($R{=}100$,
+    mean over $500$ images of the spatial mean (top) or spatial RMS (bottom) of the
+    image-averaged state).
+    Each grey line is one channel; the largest remaining channel at $t{=}9$ is
+    highlighted, red over the last block ($t\in[8,9]$).
+    Only the first untied run has a channel written by the last block (channel~$11$);
+    image averaging understates it by about $2.5\times$.}
+    \label{fig:app-late-channel}
+\end{figure*}

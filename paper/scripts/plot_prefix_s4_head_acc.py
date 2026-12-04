@@ -10,6 +10,7 @@ Usage (from repo root):
 
 from __future__ import annotations
 
+import sys
 from pathlib import Path
 
 import matplotlib.pyplot as plt
@@ -17,23 +18,27 @@ import pandas as pd
 from matplotlib.lines import Line2D
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
+from utils.checkpoints import outputs_root  # noqa: E402
+
+DATA = outputs_root()  # PAIR=s0|s1|legacy, see utils/checkpoints.py
 OUT = ROOT / "paper" / "figures" / "prefix_s4_head_acc.pdf"
 
 FINE = [
     {
-        "csv": ROOT / "outputs/prefix_s4_head_acc_shared_R20/results.csv",
+        "csv": DATA / "prefix_s4_head_acc_shared_R20/results.csv",
         "label": "Weight-tied",
         "color": "#7B2D8E",
         "disc_key": "shared_D9",
     },
     {
-        "csv": ROOT / "outputs/prefix_s4_head_acc_convnext_R20/results.csv",
+        "csv": DATA / "prefix_s4_head_acc_convnext_R20/results.csv",
         "label": "ConvNeXt-T",
         "color": "#2F5FA6",
         "disc_key": "convnext",
     },
 ]
-DISC = ROOT / "outputs/prefix_s4_head_acc/results.csv"
+DISC = DATA / "prefix_s4_head_acc/results.csv"
 
 
 def _style(ax: plt.Axes) -> None:

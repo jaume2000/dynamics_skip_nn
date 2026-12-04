@@ -4,11 +4,11 @@
 \begin{figure*}[t]
     \centering
     \includegraphics[width=\textwidth]{figures/hero_trajectories.png}
-    \caption{Stage-3 feature trajectories of a weight-tied ConvNeXt (left; $9R$
-    applications of the shared block with $R{=}100$, $\Delta t{=}0.09$) and a
+    \caption{Stage-3 feature trajectories of a weight-tied ConvNeXt (left; $100$
+    applications of the shared block with $\Delta t{=}0.09$) and a
     standard ConvNeXt-T (right; each of nine blocks applied $R{=}100$ times with
     $\Delta t{=}0.01$), both integrated with Euler up to horizon $T{=}9$
-    (massive channel removed; $200$ ImageNet validation images, $20$ from each of
+    (two dominant channels removed; $200$ ImageNet validation images, $20$ from each of
     $10$ classes).
     \textbf{Top:} states are flattened and mapped to $2048$ dimensions with a
     fixed Gaussian random projection
@@ -23,7 +23,7 @@
 \end{figure*}
 
 Residual connections~\citep{he2016resnet} made very deep networks trainable by
-letting each block add a correction to its input, $x\mapsto x+f(x)$.
+letting each block add a correction to its input, $x_{t+1} = x_t+f(x_t)$.
 That update has the form of one explicit Euler step of an
 ODE~\citep{e2017proposal,haber2017stable,lu2018beyond}, a reading that inspired
 Neural ODEs~\citep{chen2019neuralordinarydifferentialequations}.
@@ -64,8 +64,9 @@ In ConvNeXt-T the field switches at every block boundary, where the heading turn
 about $\turnMean^\circ$ ($\turnLow^\circ$ to $\turnHigh^\circ$), and the nine blocks write
 nearly orthogonal, positively correlated directions (consecutive cosine $\cosUntied$,
 against $\cosRandom$ for random blocks of matched strength and $\cosTied$ for the
-tied stage) that no later block reverses: survival $s_k>0$ for every image and block,
-so the opposed fraction $E{=}\EUntied$ (\cref{sec:nine-directions}).
+tied stage) that later blocks essentially never reverse: survival
+$s_k\ge\sMinUntied$ for every image and block, so the opposed fraction is
+$E{=}\EUntied$ (\cref{sec:nine-directions}).
 Straightness sits at $\strUntied$, between random ($\strRandom$) and tied
 ($\strTied$); writing $d=\|x_T-x_0\|$, $C$ for the sum of block chords and $L$ for
 arc length, straightness $= (d/C)\,(C/L)$ with $C/L{=}\intraChordArcUntied$, so the
@@ -85,7 +86,7 @@ $\prefixTiedFive\%$ against $\prefixUntiedFive\%$ at $t{=}5$
 The frozen decoder is the right measure of early exit without training extra heads;
 a low score still does not imply that early features lack information.
 Sharing costs $\accGapTied$ points with $\paramsTiedFracFewer\%$ fewer parameters
-(single runs, unmatched recipes), and tripling the applications of the shared block
+(two runs per model, one recipe), and tripling the applications of the shared block
 ($27$ applications, same parameters) reaches only $\accTiedDTwentySeven\%$, recovering
 none of the gap: the price looks like autonomy, not depth
 (\cref{sec:weight_tied,sec:buys-costs}).

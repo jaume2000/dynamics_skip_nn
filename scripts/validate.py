@@ -61,7 +61,8 @@ def validate(
     val_dataset = ImageNetDataset(split="validation", transforms=build_val_transforms())
 
     if num_workers is None:
-        num_workers = int(available_cpus() // 2)
+        # VAL_NUM_WORKERS caps host RAM on small machines (each worker prefetches batches).
+        num_workers = int(os.environ.get("VAL_NUM_WORKERS", available_cpus() // 2))
     print(f"Dataloader workers: {num_workers}")
 
     val_loader = DataLoader(

@@ -13,12 +13,18 @@ Usage (from repo root):
 
 from __future__ import annotations
 
+import sys
 from pathlib import Path
 
 import matplotlib.pyplot as plt
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
+from utils.checkpoints import ignore_top_k, outputs_root  # noqa: E402
+
+OUT = outputs_root()
+IGN = f"_ignore{ignore_top_k()}"  # channels removed: IGNORE_TOP_K (paper protocol: 2)
 FIG = ROOT / "paper" / "figures"
 COLOR = "#1f77b4"
 COLOR_R1 = "#ff7f0e"
@@ -26,15 +32,15 @@ COLOR_X = "0.45"
 
 RUNS = {
     "convnext": {
-        "fine": ROOT / "outputs/featureMaps_interpoled/convnext_R100_ES0.01_N500_ignore1",
-        "native": ROOT / "outputs/featureMaps_interpoled/convnext_R1_ES1_N500_ignore1",
+        "fine": OUT / f"featureMaps_interpoled/convnext_R100_ES0.01_N500{IGN}",
+        "native": OUT / f"featureMaps_interpoled/convnext_R1_ES1_N500{IGN}",
         "step": 0.01,
         "fine_label": r"$R{=}100$",
         "title": r"ConvNeXt-T ($R{=}100$, $\Delta t{=}0.01$)",
     },
     "shared": {
-        "fine": ROOT / "outputs/featureMaps/convnext_shared_D900_ES0.01_N500_ignore1",
-        "native": ROOT / "outputs/featureMaps/convnext_shared_D9_ES1_N500_ignore1",
+        "fine": OUT / f"featureMaps/convnext_shared_D900_ES0.01_N500{IGN}",
+        "native": OUT / f"featureMaps/convnext_shared_D9_ES1_N500{IGN}",
         "step": 0.01,
         "fine_label": r"$R{=}100$",
         "title": r"Weight-tied ($R{=}100$, $\Delta t{=}0.01$)",

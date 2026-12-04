@@ -4,14 +4,15 @@
 \Cref{sec:massive_activations} summarises the outliers found in stage~3 of ConvNeXt and Swin.
 Here we detail how they are identified, how we ablate the ConvNeXt channel and what their kinematics look like.
 Throughout, we use ``massive activation'' loosely for channels or tokens that exceed all others by more than an order of magnitude.
-On the shared and untied ConvNeXt the stage-3 exit also meets the numerical criterion of \citet{sun2024massiveactivationslargelanguage} (magnitude above $100$ and about $10^3$ times the median), although here the dominant channel is large at every position rather than at a few tokens, a pattern closer to the uniformly large feature dimension that \citet{sun2024massiveactivationslargelanguage} report for MAE ViTs and do not count as massive: at every spatial position $\max_c|x_c|>100$, and the median over positions of $\max_c|x_c|/\mathrm{median}_c|x_c|$ is about $1.1{\times}10^3$ (shared, $N{=}500$) and $1.3{\times}10^3$ (untied, $N{=}500$).
+On the shared and untied ConvNeXt the stage-3 exit also meets the numerical criterion of \citet{sun2024massiveactivationslargelanguage} (magnitude above $100$ and about $10^3$ times the median), although here the dominant channel is large at every position rather than at a few tokens, a pattern closer to the uniformly large feature dimension that \citet{sun2024massiveactivationslargelanguage} report for MAE ViTs and do not count as massive: at every spatial position $\max_c|x_c|>100$, and the median over positions of $\max_c|x_c|/\mathrm{median}_c|x_c|$ is about $1.1{\times}10^3$ (shared, $N{=}500$); in the untied runs the dominant channel
+carries $97$--$98\%$ of the stage-3 exit energy.
 In Swin the corner tokens fail that channel-wise test (ratios of about $16$), so the label there refers only to their outlying L2 norms.
 
 \paragraph{Detection.}
 On the shared ConvNeXt we integrate the native stage-3 schedule ($9$ applications of the shared block, $\Delta t{=}1$, Euler) on a single ImageNet validation image and rank the $384$ channels by the Frobenius norm $\|x_c\|_F$ of the stage-3 state just before LayerNorm and downsampling.
 Channel~$236$ dominates by more than an order of magnitude ($\|x_{236}\|_F\approx 3.6{\times}10^3$ vs.\ $\approx 1.4{\times}10^2$ for the runner-up; \cref{fig:massive-norms}).
 The same index remains the top channel under the refined schedule ($R{=}10$, $90$ applications, $\Delta t{=}0.1$), so the outlier is not an artefact of the unit-step discretisation.
-An analogous ranking on the untied ConvNeXt-T likewise isolates one channel of comparable relative size, channel~$195$; ResNet stage~3 has no channel of this dominance.
+An analogous ranking on the untied ConvNeXt-T likewise isolates one channel of comparable relative size (channel~$227$ in the first run, $270$ in the second; the second tied run also uses channel~$270$); ResNet stage~3 has no channel of this dominance.
 
 \begin{figure}[t]
     \centering
@@ -62,10 +63,49 @@ The drop is essentially unchanged from $R{=}1$ to $R{=}10$, so the channel remai
 
 These numbers show that the trained network relies on this channel, but not that a massive channel is necessary: zeroing it also removes its contribution to the LayerNorm statistics at every spatial position and therefore rescales all other channels.
 
+\paragraph{Interventions at the stage-3 exit.}
+Zeroing a channel after every step changes the whole trajectory.
+A milder test replaces one channel only at the stage-3 exit, the input of the
+LayerNorm and downsampling, either by zero or by its per-position mean over the $500$
+images of the main text, on all five ConvNeXt models (\cref{tab:app-exit-ablation};
+script \texttt{scripts/late\_channel\_ablation.py}).
+Channels are ranked by their mean energy $\sum_{H,W}x_c^2$ at the exit.
+Zeroing the dominant channel costs $11$ to $14$ points everywhere, but replacing it by
+its mean costs only $\massiveMeanCostLow$ to $\massiveMeanCostHigh$: most of the damage
+of zeroing comes from the change of the LayerNorm statistics at every position, not
+from the input-dependent part of the channel.
+The second channel is inert in every model (at most $\secondChannelCost$ points either
+way, as for random channels), including the first untied run, where it holds half of
+the exit energy (\cref{app:seeds}).
+
+\begin{table}[t]
+    \centering
+    \caption{Top-1 change (points) when one stage-3 exit channel is replaced by zero or by
+    its per-position mean (full validation).
+    Ch.: rank-1 / rank-2 channel index.
+    Random: worst of $10$ random channels, zeroed.}
+    \label{tab:app-exit-ablation}
+    \small
+    \setlength{\tabcolsep}{2.6pt}
+    \resizebox{\linewidth}{!}{%
+    \begin{tabular}{lrrrrrrr}
+        \toprule
+        Model & top-1 & Ch. & 1st: zero & 1st: mean & 2nd: zero & 2nd: mean & random \\
+        \midrule
+        Untied, run 1   & 81.91 & 227 / 11  & $-12.38$ & $-1.21$ & $-0.03$ & $-0.06$ & $-0.05$ \\
+        Untied, run 2   & 81.60 & 270 / 297 & $-11.19$ & $-1.03$ & $-0.04$ & $-0.04$ & $-0.05$ \\
+        Untied, $5{\times}10^{-4}$ & 80.96 & 195 / 136 & $-11.82$ & $-1.47$ & $-0.11$ & $-0.01$ & $-0.09$ \\
+        Tied, run 1     & 80.34 & 236 / 17  & $-12.55$ & $-1.36$ & $-0.04$ & $-0.03$ & $-0.22$ \\
+        Tied, run 2     & 80.38 & 270 / 307 & $-14.21$ & $-1.46$ & $+0.01$ & $-0.00$ & $-0.19$ \\
+        \bottomrule
+    \end{tabular}%
+    }
+\end{table}
+
 \paragraph{Phase portraits.}
 \Cref{fig:massive-phase} plots, for every stage-3 channel, the trajectory of spatial means $(\mathrm{mean}_{H,W}(x_d),\,\mathrm{mean}_{H,W}(h_d))$ over $T{=}9$ at $\Delta t{=}0.01$ ($N{=}500$ validation images).
 In the shared model the outlier traces a smooth arc: the residual mean $\mathrm{mean}(h)$ rises then falls while the state mean $\mathrm{mean}(x)$ keeps growing, matching the early acceleration and late velocity drop reported in the main text.
-In the untied ConvNeXt-T the dominant channel advances in a block-wise sawtooth and moves away from the origin, its magnitude growing with negative sign: its velocity decays within most blocks and jumps at every block boundary.
+In the untied ConvNeXt-T (first run) the dominant channel advances in a block-wise sawtooth and moves away from the origin, its magnitude growing with negative sign: its velocity jumps at every block boundary, grows with the channel inside most blocks and is braked only by the last block.
 In both models the spatial means of the remaining $383$ channels stay close to the origin.
 This dominance is why we exclude the outlier channel when computing the trajectory-geometry metrics of the main text; the forward pass itself is left unchanged.
 
@@ -76,7 +116,7 @@ This dominance is why we exclude the outlier channel when computing the trajecto
     \includegraphics[width=0.49\textwidth]{figures/massive_phase_convnext.png}
     \caption{Phase portraits of stage-3 channel means $(\mathrm{mean}_{H,W}(x_d),\,\mathrm{mean}_{H,W}(h_d))$ over $T{=}9$ ($\Delta t{=}0.01$, $N{=}500$ images).
     \textbf{Left:} shared ConvNeXt ($900$ applications of the shared block).
-    \textbf{Right:} untied ConvNeXt-T ($R{=}100$).
+    \textbf{Right:} untied ConvNeXt-T, first run ($R{=}100$).
     One channel reaches spatial means more than an order of magnitude larger than those of the remaining 383 channels, which stay close to the origin.}
     \label{fig:massive-phase}
 \end{figure*}
@@ -130,8 +170,9 @@ explicitly~\citep{dupont2019augmented}.
 Our observations are consistent with this reading but do not establish it.
 
 \paragraph{Open questions.}
-Two tests would clarify the role of the ConvNeXt channel.
-Following the set-to-mean intervention of \citet{sun2024massiveactivationslargelanguage}, replacing it by its mean over images at the same step, instead of zero, would also approximately preserve the LayerNorm statistics and thus separate the effect of the channel from that of the renormalisation.
+The set-to-mean intervention of \citet{sun2024massiveactivationslargelanguage} above
+separates the channel from the renormalisation at the stage-3 exit; applying it after
+every step, as in the zeroing protocol, would do the same along the trajectory.
 Tracking the ratio between the channel and the RMS of the remaining channels along depth separates the two readings of \cref{sec:massive_activations}: as an implicit parameter the ratio should stay roughly constant, whereas as a depth signal it should vary systematically with $t$, particularly in the shared model.
 A finer characterisation of the Swin corner tokens, including how they evolve after stage~3, is left for future work.
 

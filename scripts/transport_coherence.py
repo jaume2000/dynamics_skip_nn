@@ -25,6 +25,7 @@ Usage (from repo root):
 from __future__ import annotations
 
 import math
+import os
 import sys
 from pathlib import Path
 
@@ -38,12 +39,16 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 import undo_geometry_audit as audit  # noqa: E402
 
-OUT = ROOT / "outputs" / "transport_coherence"
-CONFIGS = ["shared_R1", "shared_R100", "convnext_R1", "convnext_R100", "rand_g1.35_R1", "rand_g1.35_R100"]
+from utils.checkpoints import g_star_untied, probe_root, rand_tag  # noqa: E402
+
+OUT = probe_root() / "transport_coherence"
+RAND = rand_tag()
+CONFIGS = ["shared_R1", "shared_R100", "convnext_R1", "convnext_R100", f"{RAND}_R1", f"{RAND}_R100"]
 LABELS = {
     "shared_R1": "tied R=1", "shared_R100": "tied R=100",
     "convnext_R1": "untied R=1", "convnext_R100": "untied R=100",
-    "rand_g1.35_R1": "random untied g*=1.35 R=1", "rand_g1.35_R100": "random untied g*=1.35 R=100",
+    f"{RAND}_R1": f"random untied g*={g_star_untied():g} R=1",
+    f"{RAND}_R100": f"random untied g*={g_star_untied():g} R=100",
 }
 
 
@@ -53,7 +58,8 @@ def micro_progress(run: str, device) -> dict:
     spec = audit.RUNS[run]
     states = np.load(audit.OUT / f"states_{run}.npy", mmap_mode="r")
     micro = np.load(audit.OUT / f"micro_{run}.npz")
-    massive = int(micro["massive"])
+    # Channels removed at integration (IGNORE_TOP_K); older files only store "massive".
+    removed = [int(c) for c in np.atleast_1d(micro["removed"] if "removed" in micro else micro["massive"])]
     ds, idx, _ = audit.dataset_and_indices()
     enter, fields, _ = audit.build_run(spec, device)
     step = spec["step"]
@@ -66,7 +72,7 @@ def micro_progress(run: str, device) -> dict:
         ii = idx[s : s + audit.BATCH]
         B = len(ii)
         x = enter(torch.stack([ds[int(i)][0] for i in ii]).to(device))
-        keep = torch.tensor([c for c in range(x.shape[1]) if c != massive], device=device)
+        keep = torch.tensor([c for c in range(x.shape[1]) if c not in removed], device=device)
         x0 = torch.from_numpy(np.ascontiguousarray(states[s : s + B, 0])).to(device).flatten(1)
         xT = torch.from_numpy(np.ascontiguousarray(states[s : s + B, 9])).to(device).flatten(1)
         net = xT - x0
@@ -112,7 +118,7 @@ def main() -> None:
         net = np.array([x["net"] for x in q])
         if run.endswith("_R100"):
             cache = OUT / f"progress_{run}.npz"
-            if cache.is_file():
+            if cache.is_file() and run not in os.environ.get("TRANSPORT_FORCE", "").split(","):
                 mp = dict(np.load(cache))
             else:
                 mp = micro_progress(run, device)

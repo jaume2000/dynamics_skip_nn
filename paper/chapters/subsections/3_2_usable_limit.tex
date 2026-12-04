@@ -8,7 +8,8 @@
     with $\Delta t{=}1/R$ so that $T{=}n$ is kept
     (weight-tied: $nR$ applications of the shared block).
     \textbf{Right:} residual norm $\|f(x)\|$ along stage~3
-    (mean and P5--P95 over 500 images). The untied field is piecewise constant in
+    (mean and P5--P95 over 500 images; two dominant channels removed; first runs).
+    The untied field is piecewise constant in
     depth; the weight-tied model is a single smooth autonomous field.}
     \label{fig:refinement}
 \end{figure*}
@@ -17,7 +18,9 @@
     \centering
     \caption{Euler refinement with $\Delta t{=}1/R$ ($T$ kept), ImageNet top-1 (\%).
     For the weight-tied model $R$ means $9R$ applications of the shared block.
-    ODE limit: RK4 at $R{=}128$ (tied: $1024$ steps).}
+    ODE limit: RK4 at $R{=}128$ (tied: $1024$ steps).
+    CNX-T and Tied: first run of each (\cref{sec:weight_tied}); the second runs are in
+    \cref{app:seeds}.}
     \label{tab:r-ablation}
     \small
     \setlength{\tabcolsep}{2.8pt}
@@ -26,12 +29,12 @@
         \toprule
         $R$ ($\Delta t$) & CNX-T & Swin-T & R-50 & R-101 & Tied \\
         \midrule
-        $1$ ($1$)       & \accUntied & \accSwin & \accRFifty & \accROneOhOne & \accTied \\
-        $2$ ($0.5$)     & 80.78 & 80.90 & 80.06 & 81.58 & 80.27 \\
-        $4$ ($0.25$)    & 80.52 & 80.65 & 79.84 & 81.38 & 80.21 \\
-        $10$ ($0.1$)    & 80.36 & 80.47 & 79.61 & 81.22 & 80.13 \\
-        $32$ ($0.03$)   & 80.29 & 80.38 & 79.50 & 81.12 & 80.11 \\
-        $128$ ($0.008$) & 80.24 & 80.34 & 79.45 & 81.06 & \odeTied \\
+        $1$ ($1$)       & \accUntiedSZero & \accSwin & \accRFifty & \accROneOhOne & \accTiedSZero \\
+        $2$ ($0.5$)     & 81.69 & 80.90 & 80.06 & 81.58 & 80.27 \\
+        $4$ ($0.25$)    & 81.39 & 80.65 & 79.84 & 81.38 & 80.21 \\
+        $10$ ($0.1$)    & 81.14 & 80.47 & 79.61 & 81.22 & 80.13 \\
+        $32$ ($0.03$)   & 81.03 & 80.38 & 79.50 & 81.12 & 80.11 \\
+        $128$ ($0.008$) & 81.00 & 80.34 & 79.45 & 81.06 & \odeTied \\
         \midrule
         ODE limit       & \odeUntied & \odeSwin & \odeRFifty & \odeROneOhOne & \odeTied \\
         Gap ($R{=}1\!\to$ODE) & $-\gapUntiedODE$ & $-\gapSwinODE$ & $-\gapRFiftyODE$ & $-\gapROneOhOneODE$ & $-\gapTiedODE$ \\
@@ -49,17 +52,21 @@ their reported $81.47$, $80.86$ and $81.89\%$, which use their own resize.
 Accuracy decreases monotonically with $R$ and plateaus at a limit that Euler,
 Midpoint and RK4 share once the step is fine enough (\cref{app:solvers}); the
 endpoints themselves agree to within $0.25^\circ$ (\cref{app:solver-endpoints}).
-The limit costs $\gapTiedODE$ to $\gapRFiftyODE$ points.
+The limit costs $\gapTiedODE$ to $\gapUntiedODE$ points.
+The second ConvNeXt-T and tied runs refine the same way, with gaps of
+$\gapUntiedODESOne$ and $\gapTiedODESOne$ points: the size of the gap varies between
+runs, but in both pairs the untied stage loses more than the tied one
+(\cref{app:seeds}).
 The native network is the best point of every sweep and is \emph{not} at the limit:
-RK4 with the nine native unit steps already lands on it.
+RK4 with the nine native unit steps already lands on it, to within $0.1$ points.
 The decoder is tuned to the state produced by one Euler step of size $1$, not to the
 flow that step approximates.
 
 Repeating blocks without shrinking the step ($R{=}10$ or $100$ with $\Delta t{=}1$)
-collapses every model to $0.10$--$1.03\%$ top-1, and the weight-tied network collapses
+collapses every model to $0.08$--$1.03\%$ top-1, and the weight-tied network collapses
 in the same way when $T$ leaves the trained horizon (\cref{app:solvers}), as recurrent
 networks iterated past their training depth do~\citep{bansal2022endtoend}.
-Even $R{=}3$ with $\Delta t{=}1$ ($T{=}27$) drops ConvNeXt-T to $41.0\%$.
+Even $R{=}3$ with $\Delta t{=}1$ ($T{=}27$) drops ConvNeXt-T to $17.8\%$.
 With large steps at $T{=}9$ the tied model needs a higher-order solver: with $4$
 steps, RK4 reaches $78.9\%$ and Euler $67.8\%$.
 Those coarse steps evidence the horizon; they are not a general compute advantage of

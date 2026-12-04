@@ -43,3 +43,67 @@ rsync -avz --progress --exclude 'weights/' \
 rsync -avz --progress \
   leonardo:/leonardo_work/AIFAC_P02_1564/feature_maps/featureMaps_interpoled/delta_* \
   outputs/featureMaps_interpoled/
+
+
+
+
+
+source .env
+
+MODEL=untied SEED=0 RETAKE=1 sbatch --account="$SLURM_ACCOUNT" --export=ALL jobs/train_matched_recipe.sh
+MODEL=untied SEED=1 RETAKE=1 sbatch --account="$SLURM_ACCOUNT" --export=ALL jobs/train_matched_recipe.sh
+MODEL=tied   SEED=1 RETAKE=1 sbatch --account="$SLURM_ACCOUNT" --export=ALL jobs/train_matched_recipe.sh
+
+VARIANT=scratch_full DELTA_WEIGHT_DECAY=0.20 \
+  DELTA_EXPERIMENT_NAME=delta_scratch_full_e300_dwd0p20 RETAKE=1 \
+  sbatch --account="$SLURM_ACCOUNT" --export=ALL jobs/train_delta_experiment.sh
+
+VARIANT=scratch_grouped3x3 RETAKE=1 \
+  sbatch --account="$SLURM_ACCOUNT" --export=ALL jobs/train_delta_experiment.sh
+
+
+
+
+
+  python3 - <<'PY'
+import csv
+from pathlib import Path
+
+root = Path("outputs")
+
+def load(name):
+    p = root / name / "results" / "val_top1acc_history.csv"
+    rows = list(csv.DictReader(p.open()))
+    return {int(r["Epoch"]): float(r["value"]) for r in rows}
+
+cnx = load("convnextv1_imagenet")
+
+runs = [
+    ("Untied matched seed 0", "convnextv1_matched_seed0", 0),
+    ("Untied matched seed 1", "convnextv1_matched_seed1", 0),
+    ("Tied matched seed 1 (no δ)", "shared_convnextv1_matched_seed1", 0),
+    ("δ scratch full, δWD 0.20", "delta_scratch_full_e300_dwd0p20", 0),
+    ("δ scratch grouped 3×3", "delta_scratch_grouped3x3_e300", 0),
+    ("ConvNeXt untied (original)", "convnextv1_imagenet", 1),
+    ("Tied shared, no δ (base)", "shared_convnextv1_imagenet", 1),
+    ("δ scratch plain (c=1, WD 0.05)", "delta_scratch_full_e300", 1),
+    ("δ scratch ramp", "delta_scratch_ramp150to250_e300", 1),
+    ("δ finetune plain (from D9, 1e-5)", "delta_from_D9_lr1e-5_e100", 1),
+    ("δ finetune ramp (from D9)", "delta_from_D9_ramp0to1_e80", 1),
+]
+
+print(f"{'model':<40} {'epoch':>7} {'n':>5} {'top1':>8} {'cnx@ep':>8} {'gap':>8} {'best_ep':>7} {'best':>8}")
+prev = 0
+for label, name, group in runs:
+    if group != prev:
+        print("-" * 100)
+        prev = group
+    hist = load(name)
+    ep = max(hist)
+    acc = hist[ep]
+    best_ep = max(hist, key=hist.get)
+    cnx_acc = cnx.get(ep)
+    gap = (acc - cnx_acc) if cnx_acc is not None else float("nan")
+    cnx_s = f"{100*cnx_acc:7.2f}" if cnx_acc is not None else "    n/a"
+    print(f"{label:<40} {ep:7d} {len(hist):5d} {100*acc:7.2f}% {cnx_s}% {100*gap:+7.2f} {best_ep:7d} {100*hist[best_ep]:7.2f}%")
+PY

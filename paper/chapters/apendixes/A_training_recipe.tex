@@ -4,20 +4,27 @@
 We train on ImageNet-1k~\citep{deng2009imagenet} at $224{\times}224$.
 \Cref{tab:app-training} lists the full hyper-parameter table, next to the official
 ConvNeXt-T recipe~\citep{liu2022convnext}.
-The models we train from scratch share the same augmentation, regularisation and
-optimiser; they differ in peak learning rate, warmup length, minimum learning rate,
-stochastic depth, stage-3 depth and parallelism, as marked in the table.
+The models we train from scratch share the same augmentation, regularisation,
+optimiser and learning-rate schedule; they differ only in stage-3 depth and weight
+sharing, as marked in the table.
 The official ConvNeXt-T uses batch size $4096$ and base learning rate $4{\times}10^{-3}$.
 Linear scaling to our batch of $1024$ gives $1{\times}10^{-3}$, which is the peak we use
-for the weight-tied, $D{=}27$ and all-stages runs.
-The untied ConvNeXt-T and its drop-path-free sibling use half of that,
-$5{\times}10^{-4}$, with the official $20$-epoch warmup.
-The untied runs use one process with \texttt{DataParallel} over a batch of $1024$; the
-tied, $D{=}27$ and all-stages runs use four distributed processes with $256$ images each.
-Mixup and CutMix are drawn per process batch, so the mixing statistics are not
-identical between the two set-ups.
-No run fixes a random seed, so the accuracy gaps of \cref{sec:weight_tied} come from
-single runs under recipes that are close but not matched.
+for every model.
+We use a $10$-epoch warmup instead of the official $20$.
+The untied and tied ConvNeXt-T are each trained twice.
+Both untied runs (seeds $0$ and $1$) and the second tied run (seed $1$) use two
+processes of $256$ images with two gradient-accumulation steps; the first tied run,
+the $D{=}27$ and the all-stages runs use four distributed processes of $256$ images
+without a fixed seed.
+Mixup and CutMix are drawn per process batch of $256$ in both set-ups.
+The two tied runs, one per set-up, reach $\accTiedSZero$ and $\accTiedSOne\%$, so the
+parallel layout does not move accuracy beyond run-to-run noise.
+
+An earlier untied run used half of that peak ($5{\times}10^{-4}$) with the official
+$20$-epoch warmup, a minimum learning rate of $10^{-6}$ and one process with
+\texttt{DataParallel}; it reached $\accUntiedLegacy\%$, $0.8$ points below the matched
+runs, so the untied model is sensitive to the peak learning rate while the official
+peak transfers.
 
 Weight decay is applied only to convolution and linear weights (tensors of rank
 $\ge 2$).
@@ -40,40 +47,42 @@ decay to the listed minimum, advanced once per optimiser step.
     $D{=}27$: same shared block applied $27$ times, trained from scratch at $T{=}27$,
     $\Delta t{=}1$ (same parameter count as Tied).
     All: one shared block per stage.
-    dp0: untied ConvNeXt-T with stochastic depth off.}
+    Processes $\times$ batch $\times$ gradient-accumulation steps; the two Tied entries
+    are its two runs.}
     \label{tab:app-training}
     \small
     \setlength{\tabcolsep}{2.6pt}
-    \begin{tabular}{lcccccc}
+    \begin{tabular}{lccccc}
         \toprule
-        & Official & CNX-T & Tied & $D{=}27$ & All & dp0 \\
+        & Official & CNX-T & Tied & $D{=}27$ & All \\
         \midrule
-        training epochs            & 300 & 300 & 300 & 300 & 300 & 300 \\
-        warmup epochs              & 20 & 20 & 10 & 10 & 10 & 20 \\
-        optimizer                  & AdamW & AdamW & AdamW & AdamW & AdamW & AdamW \\
-        base learning rate         & $4{\times}10^{-3}$ & $5{\times}10^{-4}$ & $1{\times}10^{-3}$ & $1{\times}10^{-3}$ & $1{\times}10^{-3}$ & $5{\times}10^{-4}$ \\
-        min.\ learning rate        & -- & $10^{-6}$ & $10^{-7}$ & $10^{-7}$ & $10^{-7}$ & $10^{-6}$ \\
-        weight decay               & $0.05$ & $0.05$ & $0.05$ & $0.05$ & $0.05$ & $0.05$ \\
-        optimizer momentum         & $\beta{=}(0.9,0.999)$ & $\beta{=}(0.9,0.999)$ & $\beta{=}(0.9,0.999)$ & $\beta{=}(0.9,0.999)$ & $\beta{=}(0.9,0.999)$ & $\beta{=}(0.9,0.999)$ \\
-        batch size                 & $4096$ & $1024$ & $1024$ & $1024$ & $1024$ & $1024$ \\
-        processes $\times$ batch   & -- & $1{\times}1024$ & $4{\times}256$ & $4{\times}256$ & $4{\times}256$ & $1{\times}1024$ \\
-        stage-3 applications       & $9$ & $9$ & $9$ & $27$ & $9$ & $9$ \\
-        trained horizon $T$        & $9$ & $9$ & $9$ & $27$ & $9$ & $9$ \\
-        random seed                & -- & none & none & none & none & none \\
-        learning rate schedule     & cosine & cosine & cosine & cosine & cosine & cosine \\
-        warmup schedule            & linear & linear & linear & linear & linear & linear \\
-        layer-wise lr decay        & None & None & None & None & None & None \\
-        RandAugment                & $(9,0.5)$ & $(9,0.5)$ & $(9,0.5)$ & $(9,0.5)$ & $(9,0.5)$ & $(9,0.5)$ \\
-        Mixup $\alpha$             & $0.8$ & $0.8$ & $0.8$ & $0.8$ & $0.8$ & $0.8$ \\
-        CutMix $\alpha$            & $1.0$ & $1.0$ & $1.0$ & $1.0$ & $1.0$ & $1.0$ \\
-        random erasing             & $0.25$ & $0.25$ & $0.25$ & $0.25$ & $0.25$ & $0.25$ \\
-        color jitter               & $0.4$ & $0.4$ & $0.4$ & $0.4$ & $0.4$ & $0.4$ \\
-        label smoothing            & $0.1$ & $0.1$ & $0.1$ & $0.1$ & $0.1$ & $0.1$ \\
-        stochastic depth           & $0.1$ & $0.1$ & $0.1$ & $0.1$ & $0.1$ & $0$ \\
-        LayerScale init            & $10^{-6}$ & $10^{-6}$ & $10^{-6}$ & $10^{-6}$ & $10^{-6}$ & $10^{-6}$ \\
-        gradient clip              & None & None & None & None & None & None \\
-        exp.\ moving average       & None & None & None & None & None & None \\
-        mixed precision            & -- & off & off & off & off & off \\
+        training epochs            & 300 & 300 & 300 & 300 & 300 \\
+        warmup epochs              & 20 & 10 & 10 & 10 & 10 \\
+        optimizer                  & AdamW & AdamW & AdamW & AdamW & AdamW \\
+        base learning rate         & $4{\times}10^{-3}$ & $1{\times}10^{-3}$ & $1{\times}10^{-3}$ & $1{\times}10^{-3}$ & $1{\times}10^{-3}$ \\
+        min.\ learning rate        & -- & $10^{-7}$ & $10^{-7}$ & $10^{-7}$ & $10^{-7}$ \\
+        weight decay               & $0.05$ & $0.05$ & $0.05$ & $0.05$ & $0.05$ \\
+        optimizer momentum         & $\beta{=}(0.9,0.999)$ & $\beta{=}(0.9,0.999)$ & $\beta{=}(0.9,0.999)$ & $\beta{=}(0.9,0.999)$ & $\beta{=}(0.9,0.999)$ \\
+        batch size                 & $4096$ & $1024$ & $1024$ & $1024$ & $1024$ \\
+        processes $\times$ batch   & -- & $2{\times}256{\times}2$ & $4{\times}256$ / $2{\times}256{\times}2$ & $4{\times}256$ & $4{\times}256$ \\
+        runs                       & -- & $2$ & $2$ & $1$ & $1$ \\
+        stage-3 applications       & $9$ & $9$ & $9$ & $27$ & $9$ \\
+        trained horizon $T$        & $9$ & $9$ & $9$ & $27$ & $9$ \\
+        random seed                & -- & $0$, $1$ & none, $1$ & none & none \\
+        learning rate schedule     & cosine & cosine & cosine & cosine & cosine \\
+        warmup schedule            & linear & linear & linear & linear & linear \\
+        layer-wise lr decay        & None & None & None & None & None \\
+        RandAugment                & $(9,0.5)$ & $(9,0.5)$ & $(9,0.5)$ & $(9,0.5)$ & $(9,0.5)$ \\
+        Mixup $\alpha$             & $0.8$ & $0.8$ & $0.8$ & $0.8$ & $0.8$ \\
+        CutMix $\alpha$            & $1.0$ & $1.0$ & $1.0$ & $1.0$ & $1.0$ \\
+        random erasing             & $0.25$ & $0.25$ & $0.25$ & $0.25$ & $0.25$ \\
+        color jitter               & $0.4$ & $0.4$ & $0.4$ & $0.4$ & $0.4$ \\
+        label smoothing            & $0.1$ & $0.1$ & $0.1$ & $0.1$ & $0.1$ \\
+        stochastic depth           & $0.1$ & $0.1$ & $0.1$ & $0.1$ & $0.1$ \\
+        LayerScale init            & $10^{-6}$ & $10^{-6}$ & $10^{-6}$ & $10^{-6}$ & $10^{-6}$ \\
+        gradient clip              & None & None & None & None & None \\
+        exp.\ moving average       & None & None & None & None & None \\
+        mixed precision            & -- & off & off & off & off \\
         \bottomrule
     \end{tabular}
 \end{table*}
@@ -92,10 +101,3 @@ $\mathrm{linspace}(0,0.1,18)[6{+}k]$, i.e.\ $0.035$ to $0.082$, so both models d
 same expected fraction of stage-3 updates.
 For the $D{=}27$ run the same per-application schedule is extended over the $27$
 applications (\texttt{scripts/train\_shared\_convnext\_D27.py}).
-
-We do not report decoder fine-tuning after refinement.
-An earlier result that raised the tied $128$-step top-1 from $80.14\%$ to $80.33\%$
-used a script that is no longer in the repository and may have left stochastic depth
-active on frozen stages; the corrected protocol
-(\texttt{scripts/finetune\_s4\_head\_protocol.py}) has no completed runs in
-\texttt{outputs/}, so we omit that claim.
