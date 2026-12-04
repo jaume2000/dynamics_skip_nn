@@ -1,8 +1,13 @@
 torch
 torchvision
 timm
-tqdm
+numpy
+scipy
+pandas
 matplotlib
+opencv-python
+tqdm
 datasets
 Pillow
+python-dotenv
 typing_extensions

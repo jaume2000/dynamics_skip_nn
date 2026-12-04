@@ -21,8 +21,9 @@ FEATURE_MAP_ROOT keep their old meaning. PROBE_OUTPUTS_BASE moves the whole outp
 (e.g. $WORK/probes on Leonardo, where $HOME is small).
 
 IGNORE_TOP_K (default 1) is the number of dominant stage-3 channels removed from the
-geometry metrics. k=1 is the paper protocol (the massive channel); k=2 is the uniform
-sensitivity analysis, written under <pair root>/top2/ (probe_root()).
+geometry metrics. The paper's main-text protocol is k=2 (the massive channel and the
+second-largest one), written under <pair root>/top2/ (probe_root()); k=1 removes only
+the massive channel and is the comparison in the appendix on second runs (app:seeds).
 """
 
 from __future__ import annotations

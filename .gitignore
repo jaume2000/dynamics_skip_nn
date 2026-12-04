@@ -4,3 +4,5 @@ outputs/*
 old/*
 __pycache__/
 *.zip
+# Personal notes
+COMMANDS.md

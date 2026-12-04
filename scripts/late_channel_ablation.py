@@ -10,15 +10,19 @@ validation top-1 / loss are measured with one channel replaced, at that point on
 for the main massive channel (rank 1), the second channel (rank 2, e.g. the late
 channel 11 of untied seed 0) and N random channels (zero only, controls).
 
-Writes <pair root>/late_channel_ablation/{ranking.csv, results.csv} (resumable).
+Writes <pair root>/late_channel_ablation/{ranking.csv, results.csv} (resumable) and the
+four top-ranked channels of each model to <pair root>/dominant_channels.json, the list
+that every probe removes (utils/checkpoints.py).
 
     PAIR=s0 python scripts/late_channel_ablation.py
+    PAIR=s0 python scripts/late_channel_ablation.py --rank-only   # json only, no validation
     PAIR=legacy python scripts/late_channel_ablation.py --models untied
 """
 
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 from pathlib import Path
 
@@ -88,6 +92,8 @@ def main() -> None:
     ap.add_argument("--n-random", type=int, default=10)
     ap.add_argument("--batch-size", type=int, default=256)
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--rank-only", action="store_true",
+                    help="only rank the channels and write dominant_channels.json")
     args = ap.parse_args()
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
@@ -116,6 +122,14 @@ def main() -> None:
         pd.concat([prev, pd.DataFrame(rank_rows)]).to_csv(rank_csv, index=False)
         print(f"{kind}: main ch {main_c}, second ch {second} "
               f"({float(share_wo[second]):.1%} of exit energy without the main channel)")
+        # The fixed channel list every probe removes (utils.checkpoints.dominant_channels).
+        dom_json = outputs_root() / "dominant_channels.json"
+        dom = json.loads(dom_json.read_text()) if dom_json.is_file() else {}
+        dom[KEYS[kind]] = [int(c) for c in order[:4]]
+        dom_json.write_text(json.dumps(dom, indent=1))
+        if args.rank_only:
+            del model
+            continue
 
         rng = np.random.default_rng(args.seed)
         pool = [c for c in range(len(order)) if c not in (main_c, second)]
